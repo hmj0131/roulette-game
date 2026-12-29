@@ -964,7 +964,7 @@ const inside = (top, bottom) => [...sideLine(0, top, bottom), ...sideLine(race.c
 function drawFlippers() {
   const [dark, base, light] = THEMES[race.map].metal, { thick, thin } = FLIPPER;
   for (const f of race.course.flippers) {
-    const [tx, ty] = flipperTip(race, f), a = Math.atan2(ty - f.y, tx - f.x), lean = Math.acos((thick - thin) / f.long);
+    const [tx, ty] = flipperTip(race, f), a = Math.atan2(ty - f.y, tx - f.x), lean = Math.acos((thick - thin) / Math.hypot(tx - f.x, ty - f.y));
     const shape = (dy, grow, style) => {
       ctx.beginPath(); ctx.arc(f.x, f.y + dy, thick + grow, a + lean, a - lean); ctx.arc(tx, ty + dy, thin + grow, a - lean, a + lean); ctx.closePath();
       ctx.fillStyle = style; ctx.fill();
