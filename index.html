@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>룰렛게임</title>
+<meta name="description" content="이름을 넣고 구슬 경주로 당첨자를 뽑는 무료 추첨 게임. 광고와 회원가입이 없습니다.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23ffc933'/><path d='M4 20a14 14 0 0 0 24 0z' fill='%23e8413c'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+  :root {
+    --night: #0c1238; --ink: #1a1f4d; --gold: #ffc933; --red: #d8322e; --paper: #fffdf8;
+    --display: "Black Han Sans", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; /* 제목과 큰 버튼 */
+    --text: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; /* 작은 글씨 */
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; height: 100dvh; overflow: hidden; background: #05071c; color: #fff;
+    font: 17px/1.5 var(--text); word-break: keep-all; }
+  /* 무대는 언제나 1600x900. fitStage()가 화면에 맞춰 줄이고, 세로 휴대폰에서는 눕힌다 */
+  #stage { position: fixed; left: 50%; top: 50%; width: 1600px; height: 900px; margin: -450px 0 0 -800px; overflow: hidden; background: var(--night); }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  button, input, textarea { font: inherit; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+  #setup { position: absolute; inset: 0 auto 0 0; width: 420px; padding: 28px 40px 0 32px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 11px; background: var(--paper); color: var(--ink); }
+  #setup :focus-visible { outline-color: var(--red); }
+  h1 { margin: 0; font: 400 60px/1 var(--display); color: var(--red); }
+  h1 span { display: inline-block; animation: drop .7s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+  h1 span:nth-child(2) { animation-delay: .1s; } h1 span:nth-child(3) { animation-delay: .2s; } h1 span:nth-child(4) { animation-delay: .3s; }
+  @keyframes drop { from { transform: translateY(-140px) rotate(-60deg); } }
+  .field { display: grid; gap: 6px; }
+  .field.grow { flex: 1; grid-template-rows: auto 1fr; min-height: 130px; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; }
+  .field label, legend { font-weight: 700; }
+  textarea, input[type=text], input[type=number] { padding: 10px 12px; border: 2px solid var(--ink); border-radius: 6px; background: #fff; color: var(--ink); }
+  textarea { width: 100%; min-height: 96px; resize: none; }
+  .hint { margin: 0; font-size: 15px; color: #4a4f7a; }
+  .row { display: flex; gap: 12px; align-items: end; }
+  .row .field:first-child { flex: 1; min-width: 0; }
+  .row input { width: 100%; }
+  fieldset { border: 0; margin: 0; padding: 0; }
+  .maps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0; }
+  .maps label { position: relative; height: 62px; display: grid; place-items: end center; padding-bottom: 4px; border-radius: 6px; color: #fff; font-weight: 700; font-size: 15px;
+    text-shadow: 0 0 4px #000, 0 1px 3px #000; cursor: pointer; }
+  .maps input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .maps label:has(:checked) { outline: 3px solid var(--red); outline-offset: 2px; }
+  .maps label:has(:focus-visible) { outline: 3px dashed var(--ink); outline-offset: 2px; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+  .modes label { position: relative; padding: 10px; border: 2px solid var(--ink); border-radius: 6px; text-align: center; cursor: pointer; }
+  .modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .modes.four { grid-template-columns: repeat(4, 1fr); } .modes.five { grid-template-columns: repeat(5, 1fr); }
+  .modes.four label, .modes.five label { padding: 8px 2px; font-size: 15px; white-space: nowrap; }
+  .check { display: flex; gap: 10px; align-items: center; font-weight: 700; cursor: pointer; } .check input { width: 22px; height: 22px; margin: 0; accent-color: var(--red); }
+  .modes label:has(:checked) { background: var(--ink); color: #fff; font-weight: 700; }
+  .modes label:has(:focus-visible) { outline: 3px solid var(--red); outline-offset: 3px; }
+  #history ol { margin: 6px 0; padding: 0; list-style: none; max-height: 110px; overflow-y: auto; font-size: 15px; }
+  #history li + li { border-top: 1px solid #d9d8e2; }
+  #history b { margin-right: 8px; }
+  .link { border: 0; padding: 0; background: none; color: inherit; text-decoration: underline; cursor: pointer; font-size: 17px; }
+  .foot { position: sticky; bottom: 0; margin-top: auto; padding: 10px 0 24px; background: var(--paper); display: grid; gap: 8px; }
+  #status { margin: 0; font-weight: 700; }
+  #status.bad { color: #b0201c; }
+  /* 제목 글꼴은 글자가 위로, 본문 글꼴은 아래로 치우쳐 있어서 위아래 여백을 그만큼 옮겨 버튼 한가운데에 맞춘다 */
+  .go { border: 0; border-radius: 999px; padding: calc(14px + .095em) 30px calc(14px - .095em); cursor: pointer; font: 400 30px/1.2 var(--display);
+    background: var(--red); color: #fff; box-shadow: 0 6px 0 #8f1b18; transition: transform .1s, box-shadow .1s; }
+  .buttons { display: grid; grid-template-columns: auto 1fr; gap: 12px; }
+  #mixNames { padding: calc(14px + .095em) 24px calc(14px - .095em); background: var(--ink); box-shadow: 0 6px 0 #05071c; } #mixNames:active { box-shadow: 0 1px 0 #05071c; }
+  select, .file { width: 100%; height: 46px; padding: 0 10px; border: 2px solid var(--ink); border-radius: 6px; background: #fff; color: var(--ink); font: inherit; }
+  .file { position: relative; display: grid; place-items: center; cursor: pointer; white-space: nowrap; }
+  .file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+  .file:has(:focus-visible) { outline: 3px solid var(--red); outline-offset: 3px; }
+  .go:hover { background: #e23c37; }
+  .go:active { transform: translateY(5px); box-shadow: 0 1px 0 #8f1b18; }
+  .go:disabled { background: #6d7093; box-shadow: none; cursor: not-allowed; }
+  .plain { border: 2px solid #fff; border-radius: 999px; padding: calc(8px - .06em) 18px calc(8px + .06em); background: var(--night); color: #fff; cursor: pointer; }
+  .plain:hover { background: #26307a; }
+
+  #live { position: absolute; top: 24px; right: 24px; width: 260px; padding: 18px 18px 20px; border-radius: 14px; background: rgb(10 14 48 / .82); }
+  #liveTitle { margin: 0 0 10px; font: 400 28px/1.2 var(--display); color: var(--gold); overflow-wrap: anywhere; }
+  #rank { position: relative; height: 380px; margin: 0; padding: 0; list-style: none; overflow: hidden; }
+  #rank li { position: absolute; inset: 0 0 auto; height: 36px; display: flex; gap: 10px; align-items: center; font-size: 20px; transition: transform .3s, opacity .3s; }
+  #rank li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #rank em { flex: none; width: 24px; text-align: right; font: 400 22px/1 var(--display); }
+  #rank i { flex: none; width: 18px; height: 18px; border-radius: 50%; }
+  #rank li.top { font-weight: 700; font-size: 24px; color: var(--gold); }
+  #left { margin: 8px 0 0; font-size: 18px; }
+
+  #toast { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); padding: 10px 34px; border-radius: 999px; background: var(--gold); color: #2b1200;
+    font: 400 44px/1.25 var(--display); white-space: nowrap; max-width: 1500px; overflow: hidden; text-overflow: ellipsis; opacity: 0; pointer-events: none; }
+  #toast.on { animation: toast 2.2s both; }
+  @keyframes toast { 0% { opacity: 0; transform: translate(-50%, 40px) scale(.8); } 10%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 0); } }
+  #tools { position: absolute; right: 24px; bottom: 20px; display: flex; gap: 8px; }
+  #tools button, #stop { font-size: 18px; }
+
+  dialog { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 14px 24px; border: 0; background: none; color: #4d4a6e; }
+  dialog[open] { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center; text-align: center; }
+  dialog :focus-visible { outline-color: var(--ink); }
+  #resultTitle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #award { width: 760px; height: 505px; overflow: visible; }
+  #award .pop { animation: stamp .55s cubic-bezier(.2, 1.7, .4, 1) backwards; transform-origin: 1000px 420px; }
+  #winners { max-width: 1480px; max-height: 260px; overflow-y: auto; font: 400 170px/1.1 var(--display); overflow-wrap: anywhere; }
+  #winners div { display: flex; align-items: center; justify-content: center; gap: .16em; animation: stamp .55s cubic-bezier(.2, 1.7, .4, 1) backwards; }
+  #winners svg { flex: none; width: .95em; height: 1.2em; }
+  #winners.long { font-size: 96px; }
+  #winners.many { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 44px; max-width: 1300px; font-size: 72px; }
+  #roll { max-width: 1100px; max-height: 260px; overflow-y: auto; margin: 0; padding: 12px 32px; list-style: none; border-radius: 14px; background: #fff; font-size: 24px; text-align: left; }
+  #roll b { margin-right: 14px; }
+  @keyframes stamp { from { transform: scale(2.6); opacity: 0; } }
+  dialog .go, dialog .names { min-width: 330px; padding: calc(16px + .095em) 34px calc(16px - .095em); border-radius: 999px; cursor: pointer; font: 400 32px/1.2 var(--display); }
+  dialog .go { background: #554f72; box-shadow: 0 7px 0 #3c3756; } dialog .go:hover { background: #645d86; } dialog .go:active { box-shadow: 0 1px 0 #3c3756; }
+  dialog.dark #winners { color: #fff; }
+  dialog .names { border: 4px solid #b9ada3; background: #fff9ec; color: #4d4a6e; box-shadow: 0 7px 0 #b9ada3; } dialog .names:hover { background: #fff; }
+  .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 24px; padding-bottom: 16px; align-items: center; }
+
+  /* 작은 화면: 입력은 화면 전체 크기 폼으로, 경기는 글자를 키운 무대로 */
+  body.small.setup #tools { display: none; }
+  body.small #setup { position: fixed; inset: auto 0 0 0; width: auto; padding: 14px 18px 0; gap: 12px; }
+  body.small h1 { font-size: 44px; }
+  body.small .foot { padding-bottom: 14px; }
+  body.small #live { width: 330px; padding: 20px; }
+  body.small #liveTitle { font-size: 44px; }
+  body.small #rank { height: 300px; }
+  body.small #rank li { height: 60px; font-size: 38px; }
+  body.small #rank li.top { font-size: 42px; }
+  body.small #rank em { width: 30px; font-size: 38px; } body.small #rank i { width: 28px; height: 28px; }
+  body.small #left { font-size: 28px; }
+  body.small #toast { font-size: 64px; }
+  body.small #tools { flex-direction: column; } body.small #tools button { font-size: 32px; padding: calc(12px - .06em) 28px calc(12px + .06em); }
+  body.small dialog .go, body.small dialog .names { font-size: 46px; padding: calc(20px + .095em) 40px calc(20px - .095em); } body.small #roll { font-size: 38px; }
+  body.small #award { height: 390px; } body.small #winners { max-height: 230px; font-size: 150px; } body.small #winners.long { font-size: 96px; } body.small #winners.many { font-size: 72px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01s !important; animation-delay: 0s !important; transition: none !important; } #toast.on { animation-duration: 2.2s !important; } }
+</style>
+</head>
+<body class="setup">
+<div id="stage">
+<canvas id="view" role="img" aria-label="구슬이 장애물을 지나 결승선으로 내려가는 코스"></canvas>
+
+<section id="live" hidden>
+  <h2 id="liveTitle"></h2>
+  <ol id="rank"></ol>
+  <p id="left"></p>
+</section>
+<div id="toast" aria-hidden="true"></div>
+<div id="tools">
+  <button class="plain" id="stop" type="button" hidden>그만두기</button>
+  <button class="plain" id="mute" type="button">소리 끄기</button>
+  <button class="plain" id="full" type="button">전체 화면</button>
+</div>
+
+<dialog id="result" aria-labelledby="resultTitle">
+  <h2 id="resultTitle"></h2>
+    <svg id="award" viewBox="320 30 1360 930" aria-hidden="true">
+      <defs>
+        <path id="star" d="M0-1L.29-.4.95-.31.48.15.59.81 0 .5-.59.81-.48.15-.95-.31-.29-.4Z"/>
+        <path id="spark" d="M0-1Q.12-.12 1 0 .12.12 0 1-.12.12-1 0-.12-.12 0-1Z"/>
+        <path id="arc" d="M500 790Q1000 718 1500 790"/>
+      </defs>
+      <path d="M1000 48V182M802 82L850 202M1196 82L1151 197M740 172L778 230M1260 176L1222 230M1091 116L1077 181M644 210L744 311M1355 210L1256 311M631 319L708 369M1347 336L1256 394M598 405L680 437M1399 407L1301 444M524 485L676 506M1475 485L1320 507M599 567H662M1340 572L1421 575" fill="none" stroke="#fdb22e" stroke-width="11" stroke-linecap="round"/>
+      <use href="#star" fill="#fdbb3a" transform="translate(585 125) rotate(-10) scale(48)"/><use href="#star" fill="#e0692b" transform="translate(1368 143) rotate(8) scale(31)"/><use href="#star" fill="#e0692b" transform="translate(504 379) rotate(5) scale(35)"/><use href="#star" fill="#fdbb3a" transform="translate(1507 369) rotate(4) scale(42)"/><use href="#star" fill="#fdbb3a" transform="translate(764 447) rotate(-4) scale(31)"/><use href="#star" fill="#e0692b" transform="translate(1208 494) rotate(-8) scale(41)"/>
+      <use href="#spark" fill="#f5a02a" transform="translate(914 130) scale(32)"/><use href="#spark" fill="#f5a02a" transform="translate(857 524) scale(32)"/><use href="#spark" fill="#fdbb3a" transform="translate(468 551) scale(26)"/>
+      <g fill="none" stroke-width="17"><path d="M498 225Q510 288 570 281" stroke="#e0692b"/><path d="M1478 200Q1488 235 1450 245 1420 255 1430 285 1430 300 1415 312" stroke="#fdbb3a"/><path d="M1553 514Q1556 545 1522 555 1488 565 1493 601" stroke="#e0692b"/><path d="M397 447Q425 453 442 473" stroke="#d8322e"/><path d="M723 599Q735 560 778 551" stroke="#d8322e"/></g>
+      <g class="pop">
+        <path d="M868 273H822Q795 273 798 305 805 405 925 436M1132 273H1178Q1205 273 1202 305 1195 405 1075 436" fill="none" stroke="#fbb02d" stroke-width="21"/>
+        <path d="M864 250H1136Q1136 470 1030 476V500Q1036 560 1060 575H940Q964 560 970 500V476Q864 470 864 250Z" fill="#fdb934"/>
+        <path d="M1100 250H1136Q1136 470 1030 476V500Q1036 560 1060 575H1030Q985 540 984 508L978 476Q1100 455 1100 250Z" fill="#f39c27"/>
+        <path d="M888 259H935Q930 380 951 432 893 400 888 259Z" fill="#ffd25c"/>
+        <rect x="857" y="230" width="284" height="29" rx="13" fill="#fdb22e"/><rect x="918" y="571" width="164" height="30" rx="14" fill="#fdb22e"/><rect x="895" y="593" width="209" height="28" rx="12" fill="#de6a26"/>
+      </g>
+      <path d="M520 712L366 738 435 831 388 950Q500 925 620 915V860ZM1480 712L1634 738 1565 831 1612 950Q1500 925 1380 915V860Z" fill="#e0705c" stroke="#e0705c" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M517 885Q530 908 619 902V866ZM1483 885Q1470 908 1381 902V866Z" fill="#c4564a"/>
+      <path d="M489 660Q1000 575 1511 660L1482 888Q1000 806 518 888Z" fill="#ee8b72" stroke="#ee8b72" stroke-width="8" stroke-linejoin="round"/>
+      <text id="ribbon" text-anchor="middle" dominant-baseline="middle" fill="#fff6e6" stroke="#d25f50" stroke-width="22" stroke-linejoin="round" paint-order="stroke" font-family="Black Han Sans, Malgun Gothic, sans-serif"><textPath href="#arc" startOffset="50%"></textPath></text>
+    </svg>
+  <div id="winners"></div>
+  <ol id="roll" hidden></ol>
+  <div class="actions">
+    <button class="names" id="showRoll" type="button" aria-expanded="false">우승자 명단</button>
+    <button class="go" id="again" type="button">당첨자 빼고 또 뽑기</button>
+    <button class="names" id="back" type="button">처음 화면으로</button>
+  </div>
+</dialog>
+</div>
+
+<form id="setup">
+  <h1 aria-label="룰렛게임"><span>룰</span><span>렛</span><span>게</span><span>임</span></h1>
+  <div class="field grow">
+    <label for="names">참가자 이름</label>
+    <textarea id="names" spellcheck="false" aria-describedby="hint status"></textarea>
+  </div>
+  <p class="hint" id="hint">줄바꿈이나 쉼표로 나눠 적으세요. ‘홍길동*3’은 구슬 3개, 같은 이름은 한 사람입니다. 앞줄이 유리하니 ‘섞기’를 눌러 주세요.</p>
+  <fieldset>
+    <legend>맵</legend>
+    <div class="maps" id="maps"></div>
+    <p class="hint" id="mapNote"></p>
+  </fieldset>
+  <fieldset>
+    <legend>맵 모양</legend>
+    <div class="modes four" id="shapes"></div>
+  </fieldset>
+  <div class="field">
+    <label class="check"><input type="checkbox" id="useGroup">모임 이름으로 맵 만들기</label>
+    <input type="text" id="group" maxlength="12" placeholder="예: NJGROUP" autocomplete="off" aria-label="모임 이름" aria-describedby="groupHint" hidden>
+    <p class="hint" id="groupHint" hidden>고른 계절 안에 이름 글자가 큰 장애물로 나옵니다. 영어는 대문자, 한글은 첫소리입니다.</p>
+  </div>
+  <fieldset>
+    <legend>당첨 방식</legend>
+    <div class="modes">
+      <label><input type="radio" name="mode" value="first" checked>먼저 도착</label>
+      <label><input type="radio" name="mode" value="last">끝까지 남기</label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>당첨 인원</legend>
+    <div class="modes five" id="counts"></div>
+  </fieldset>
+  <div class="field"><label for="prize">상품이나 벌칙</label><input type="text" id="prize" maxlength="30" placeholder="1등 태블릿"></div>
+  <div class="row">
+    <div class="field"><label for="music">배경음악</label><select id="music"></select></div>
+    <label class="file" style="width:130px">내 음악 넣기<input type="file" id="myMusic" accept="audio/*"></label>
+  </div>
+  <div class="field"><label for="backdrop">당첨 화면 배경</label>
+    <select id="backdrop"><option value="cream">크림색</option><option value="spring">봄</option><option value="summer">여름</option><option value="autumn">가을</option><option value="winter">겨울</option><option value="night">밤하늘</option></select>
+  </div>
+  <section id="history" hidden>
+    <b>지금까지 당첨자</b>
+    <ol id="historyList"></ol>
+    <button class="link" id="clearHistory" type="button">기록 지우기</button>
+  </section>
+  <div class="foot">
+    <p id="status" role="status"></p>
+    <div class="buttons"><button class="go" id="mixNames" type="button">섞기</button><button class="go" id="start">게임시작</button></div>
+  </div>
+</form>
+
+<script src="race.js"></script>
+<script src="sound.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const FONT = '"Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif', DISPLAY = `"Black Han Sans", ${FONT}`;
+const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+/* ---------- 소리 ---------- */
+let ac = null, out = null, music = null, muted = false, lastHit = 0, nextRoll = 0;
+const buffers = {};
+// 배경음악: [이름, 되풀이 길이(초)]
+const SONGS = { bgm: ["해적의 모험", 57.6], party: ["신나는 잔치", 58.182], caper: ["두근두근 추격", 57.931], janggu: ["우리 장단", 57.6] };
+let mine = null, previewEnd = 0; // mine: 사용자가 고른 음악 파일의 재생기
+function openAudio() {
+  ac = new AudioContext();
+  out = ac.createGain();
+  out.gain.value = muted ? 0 : 1;
+  out.connect(ac.createDynamicsCompressor()).connect(ac.destination);
+  return Promise.all(Object.keys(window.SOUNDS || {}).filter((name) => !SONGS[name]).map(load));
+}
+async function load(name) {
+  return (buffers[name] ??= await ac.decodeAudioData(Uint8Array.from(atob(window.SOUNDS[name]), (c) => c.charCodeAt(0)).buffer));
+}
+function play(name, vol = 1, rate = 1, pan = 0) {
+  if (!buffers[name]) return;
+  const source = ac.createBufferSource(), gain = ac.createGain(), side = ac.createStereoPanner();
+  source.buffer = buffers[name]; source.playbackRate.value = rate;
+  gain.gain.value = vol; side.pan.value = pan;
+  source.connect(gain).connect(side).connect(out);
+  source.start();
+  return { source, gain };
+}
+async function startMusic() {
+  stopMusic(0.1);
+  const song = $("music").value;
+  if (song === "mine") {
+    mine.gain ??= (() => { const g = ac.createGain(); ac.createMediaElementSource(mine).connect(g).connect(out); return g; })();
+    const track = mine;
+    track.gain.gain.value = 0; track.currentTime = 0; track.play();
+    music = { gain: track.gain, stop: (sec) => setTimeout(() => { if (music?.gain !== track.gain) track.pause(); }, sec * 1000) };
+  } else {
+    await load(song);
+    // 푸는 동안 다른 곡을 골랐거나 이미 다른 음악이 시작됐으면 그만둔다
+    if (music || $("music").value !== song || (phase !== "countdown" && phase !== "race" && !previewEnd)) return;
+    const { source, gain } = play(song, 0);
+    // 파일 앞뒤에 0.25초씩 겹쳐 둔 덕분에 이음매 없이 되풀이된다
+    Object.assign(source, { loop: true, loopStart: 0.25, loopEnd: 0.25 + SONGS[song][1] });
+    music = { gain, stop: (sec) => source.stop(ac.currentTime + sec + 0.05) };
+  }
+  musicTo(0.55, 1);
+}
+// 음악을 고르면 8초 들려준다
+function preview() {
+  clearTimeout(previewEnd);
+  if (ac) ac.resume(); else openAudio();
+  previewEnd = setTimeout(() => { previewEnd = 0; if (phase === "setup") stopMusic(1); }, 8000);
+  startMusic();
+}
+function musicTo(vol, sec) {
+  if (!music) return;
+  const g = music.gain.gain;
+  g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(g.value, ac.currentTime); g.linearRampToValueAtTime(vol, ac.currentTime + sec);
+}
+function stopMusic(sec) {
+  if (!music) return;
+  musicTo(0, sec); const { stop } = music; music = null; stop(sec);
+}
+const pick = (n) => 1 + Math.floor(Math.random() * n);
+// 음악과 어울리도록 D단조 5음계로만 튄다
+const NOTES = [-7, -4, -2, 0, 3, 5, 8, 10].map((n) => 2 ** (n / 12));
+function playHit(e) {
+  if (ac.currentTime - lastHit < 0.045) return;
+  lastHit = ac.currentTime;
+  const vol = 0.25 + Math.min(1, e.power / 500) * 0.55, pan = (e.x / race.course.w - 0.5) * 1.2;
+  if (e.type === "peg") play("pluck", vol * 0.8, NOTES[Math.floor(clamp(e.x / race.course.w, 0, 0.99) * 8)], pan);
+  else if (e.type === "drum") {
+    play("tom", vol, 1.5 + Math.random() * 0.5, pan);
+    play("bubble_" + pick(3), vol, 0.9 + Math.random() * 0.4, pan);
+    if (Math.random() < 0.15) play("spring", vol * 0.5, 1.2 + Math.random() * 0.4, pan);
+  } else play("bounce_" + pick(4), vol, 0.9 + Math.random() * 0.5, pan);
+}
+function playRoll() {
+  if (ac.currentTime < nextRoll) return;
+  nextRoll = ac.currentTime + 0.085;
+  play("floor_1", 0.4 + Math.random() * 0.25, 0.8);
+}
+
+/* ---------- 상태 ---------- */
+const SW = 1600, SH = 900;
+let small = false, density = 1;
+function fitStage() {
+  // 휴대폰만 따로 다룬다. PC는 창이 좁아도 언제나 16:9 무대 그대로 줄인다
+  const { clientWidth: w, clientHeight: h } = document.documentElement, tall = h > w, setup = phase === "setup";
+  small = navigator.maxTouchPoints > 0 && Math.min(w, h) < 600;
+  const turned = small && tall && !setup;
+  let scale = turned ? Math.min(h / SW, w / SH) : Math.min(w / SW, h / SH), left = "50%", top = "50%";
+  // 휴대폰 준비 화면: 세로로 들면 미리보기를 위에, 가로로 들면 오른쪽에 둔다
+  if (small && setup) {
+    scale = (tall ? w : w / 2) / SW;
+    if (tall) top = `${(SH * scale) / 2}px`; else left = "75%";
+  }
+  density = scale * (window.devicePixelRatio || 1);
+  document.body.classList.toggle("small", small);
+  Object.assign($("stage").style, { left, top, transform: `${turned ? "rotate(90deg) " : ""}scale(${scale})` });
+  Object.assign($("setup").style, small ? { transform: "", transformOrigin: "", left: "", height: "", top: `${tall ? SH * scale : 0}px`, right: tall ? "" : "50%" }
+    : { transform: `scale(${scale})`, transformOrigin: "0 0", left: `${(w - SW * scale) / 2}px`, top: `${(h - SH * scale) / 2}px`, right: "", height: `${SH}px` });
+}
+addEventListener("resize", fitStage);
+const canvas = $("view"), ctx = canvas.getContext("2d");
+const SAMPLE = Array.from({ length: 300 }, (_, i) => i + 1).join("\n");
+let race, courseKey = "", tour = 0, mixing = 9, phase = "setup", countdown = 0, last = 0, backlog = 0, clock = 0, shownAt = 0, wonAt = 0;
+let cam = { y: GATE, h: 940 }, confetti = [];
+let lastRank = 0, leader = null, lastToast = 0, climax = false, climaxAt = 0;
+
+// 저장소가 막힌 브라우저(사생활 보호 모드 등)에서도 게임은 돌아가야 한다
+const store = {
+  get(key) { try { return localStorage.getItem("ttoreureu-" + key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem("ttoreureu-" + key, value); } catch {} },
+};
+let history = [], sure = false;
+try { history = JSON.parse(store.get("history")) || []; } catch {}
+
+function showHistory() {
+  $("history").hidden = !history.length;
+  sure = false; $("clearHistory").textContent = "기록 지우기";
+  $("historyList").replaceChildren(...historyItems());
+}
+function historyItems() {
+  return history.map(({ prize, names }) => {
+    const li = document.createElement("li"), b = document.createElement("b");
+    b.textContent = prize || "추첨";
+    li.append(b, names.join(", "));
+    return li;
+  });
+}
+
+function option(name, value, text) {
+  const label = document.createElement("label");
+  label.append(Object.assign(document.createElement("input"), { type: "radio", name, value }), text);
+  return label;
+}
+// 저장된 값이 지금 없는 보기이면 아무것도 바꾸지 않는다
+function select(name, value) {
+  const input = [...document.querySelectorAll(`[name=${name}]`)].find((el) => el.value === String(value));
+  if (input) input.checked = true;
+}
+const chosen = (name) => document.querySelector(`[name=${name}]:checked`).value;
+function refresh() {
+  const { names, over } = parseNames($("names").value);
+  const people = new Set(names).size, max = Math.max(1, people - 1), count = Number(chosen("count"));
+  const named = $("useGroup").checked, group = named ? $("group").value : "";
+  $("group").hidden = $("groupHint").hidden = !named;
+  const problem = over ? `구슬은 ${MAX_MARBLES}개까지 넣을 수 있습니다. 이름이나 개수를 줄여 주세요.`
+    : people < 2 ? "서로 다른 이름을 2명 이상 적어 주세요."
+    : count > max ? `지금은 당첨 인원을 ${max}명까지 고를 수 있습니다.`
+    : named && !groupLetters(group).length ? "맵으로 만들 모임 이름을 한글, 영어, 숫자로 적어 주세요." : "";
+  $("status").textContent = problem || `참가자 ${people}명, 구슬 ${names.length}개`;
+  $("status").classList.toggle("bad", !!problem);
+  $("start").disabled = !!problem;
+  const map = chosen("map");
+  $("mapNote").textContent = MAPS[map].note;
+  // 맵을 바꿀 때만 배치를 새로 만든다. 미리 본 맵과 섞은 구슬이 그대로 경기에 쓰인다
+  const key = [map, group, chosen("shape")].join("/"), course = race?.course;
+  race = createRace(names, chosen("mode"), count, map, group, chosen("shape"));
+  if (key === courseKey) race.course = course;
+  courseKey = key;
+  // 글씨체가 늦게 도착하면 구슬 그림을 다시 만든다
+  document.fonts.load(`700 20px ${FONT}`, names.join("")).then(() => { for (const m of race.marbles) m.sprite = undefined; }, () => {});
+}
+
+function show(next) {
+  phase = next;
+  const setup = next === "setup";
+  document.body.classList.toggle("setup", setup);
+  $("setup").hidden = !setup;
+  $("live").hidden = $("stop").hidden = setup;
+  fitStage();
+}
+function toSetup() {
+  confetti = [];
+  if (ac) stopMusic(0.6);
+  $("tools").hidden = false;
+  $("toast").classList.remove("on");
+  show("setup"); showHistory(); courseKey = ""; tour = 0; refresh();
+}
+function toast(text) {
+  $("toast").textContent = text;
+  $("toast").classList.remove("on");
+  void $("toast").offsetWidth; // 애니메이션을 처음부터 다시 돌린다
+  $("toast").classList.add("on");
+  lastToast = clock;
+}
+
+$("names").value = store.get("names") ?? SAMPLE;
+$("prize").value = store.get("prize") ?? "";
+$("group").value = store.get("group") ?? "";
+$("music").append(...Object.entries(SONGS).map(([key, [name]]) => new Option(name, key)));
+if (SONGS[store.get("music")]) $("music").value = store.get("music");
+if (store.get("backdrop")) $("backdrop").value = store.get("backdrop");
+if (!$("backdrop").value) $("backdrop").value = "cream";
+$("music").onchange = () => { if ($("music").value !== "mine") store.set("music", $("music").value); preview(); };
+$("backdrop").onchange = () => store.set("backdrop", $("backdrop").value);
+$("myMusic").onchange = () => {
+  const file = $("myMusic").files[0];
+  if (!file) return;
+  // 파일은 이 기기 안에서만 재생한다. 어디에도 올리지 않는다
+  const track = new Audio(URL.createObjectURL(file));
+  track.loop = true;
+  track.onerror = () => { $("status").textContent = "이 음악 파일은 재생할 수 없습니다. mp3 파일로 넣어 주세요."; $("status").classList.add("bad"); };
+  track.oncanplay = () => {
+    track.oncanplay = null;
+    stopMusic(0); mine?.pause(); mine = track;
+    $("music").querySelector("[value=mine]")?.remove();
+    $("music").append(new Option("내 음악: " + file.name, "mine", false, true));
+    preview();
+  };
+};
+$("setup").addEventListener("input", (e) => {
+  store.set("names", $("names").value);
+  store.set("prize", $("prize").value);
+  store.set("group", $("group").value);
+  store.set("useGroup", $("useGroup").checked ? "1" : "");
+  for (const name of ["map", "shape", "mode", "count"]) store.set(name, chosen(name));
+  if (![$("prize"), $("music"), $("myMusic"), $("backdrop")].includes(e.target)) refresh();
+  // 맵이나 맵 모양을 고르면 옆 화면이 맵을 위에서 아래까지 한 번 보여 준다
+  tour = ["map", "shape"].includes(e.target.name) || e.target.id === "useGroup" ? clock : 0;
+});
+$("setup").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if ($("start").disabled) return;
+  clearTimeout(previewEnd); previewEnd = 0;
+  $("liveTitle").textContent = $("prize").value.trim() || (race.mode === "first" ? "지금 선두" : "지금 꼴찌");
+  $("rank").replaceChildren();
+  countdown = 3.4; backlog = 0; leader = null; climax = false; lastToast = clock;
+  cam = { y: GATE, h: 940 };
+  show("countdown");
+  updateRank();
+  if (ac) ac.resume(); else openAudio();
+  startMusic();
+});
+// 이름 순서를 섞고, 구슬이 옛 자리에서 새 자리로 옮겨 가는 모습을 보여 준다
+$("mixNames").onclick = () => {
+  const { names, over } = parseNames($("names").value), old = new Map();
+  if (over) return;
+  for (const m of race.marbles) old.set(m.name, [...(old.get(m.name) || []), m]);
+  $("names").value = shuffle(names).join("\n");
+  store.set("names", $("names").value);
+  refresh();
+  for (const m of race.marbles) { const was = old.get(m.name)?.pop(); if (was) m.from = [was.x - m.x, was.y - m.y, Math.random() * 0.35, Math.random() < 0.5 ? 0.3 : -0.3]; }
+  tour = 0; mixing = 0;
+  if (!ac) openAudio();
+  for (let i = 1; i < 4; i++) load("bubble_" + i).then(() => play("bubble_" + i, 0.7, 0.8 + i * 0.15));
+};
+$("stop").onclick = toSetup;
+$("showRoll").onclick = () => {
+  const open = $("roll").hidden;
+  $("roll").hidden = !open; $("winners").hidden = open;
+  $("roll").replaceChildren(...historyItems());
+  $("showRoll").textContent = open ? "당첨자 보기" : "우승자 명단";
+  $("showRoll").setAttribute("aria-expanded", open);
+};
+$("back").onclick = () => $("result").close();
+$("result").addEventListener("close", toSetup);
+// confirm 창이 막힌 곳에서도 되도록 한 번 더 눌러 확인받는다
+$("clearHistory").onclick = () => {
+  sure = !sure;
+  $("clearHistory").textContent = sure ? "정말 모두 지우기 (되돌릴 수 없음)" : "기록 지우기";
+  if (sure) return;
+  history = []; store.set("history", "[]"); showHistory();
+};
+$("mute").onclick = () => {
+  muted = !muted;
+  $("mute").textContent = muted ? "소리 켜기" : "소리 끄기";
+  if (out) out.gain.value = muted ? 0 : 1;
+};
+$("full").hidden = !document.fullscreenEnabled;
+$("full").onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+document.addEventListener("fullscreenchange", () => { $("full").textContent = document.fullscreenElement ? "창으로 보기" : "전체 화면"; });
+$("again").onclick = () => {
+  const won = new Set(race.winners), left = new Map();
+  for (const n of parseNames($("names").value).names) if (!won.has(n)) left.set(n, (left.get(n) || 0) + 1);
+  $("names").value = [...left].map(([n, c]) => (c > 1 ? `${n}*${c}` : n)).join("\n");
+  if (Number(chosen("count")) >= left.size) select("count", Math.max(1, left.size - 1));
+  store.set("names", $("names").value);
+  $("result").close();
+};
+
+/* ---------- 순위와 중계 ---------- */
+// 보여 줄 순서: 선착순이면 앞선 구슬부터, 끝까지 남기면 뒤처진 구슬부터
+function ordered() {
+  const active = race.marbles.filter((m) => !m.done).sort((a, b) => b.y - a.y);
+  return race.mode === "first" ? [...race.finished, ...active] : active.reverse();
+}
+const color = (m, l = 58) => `hsl(${m.hue} 78% ${l}%)`;
+
+function updateRank() {
+  const rowH = small ? 60 : 38, list = ordered();
+  const shown = list.slice(0, small ? 5 : 10);
+  for (const li of [...$("rank").children]) if (!shown.includes(li.marble)) li.remove();
+  shown.forEach((m, i) => {
+    let li = [...$("rank").children].find((el) => el.marble === m);
+    if (!li) {
+      li = document.createElement("li");
+      li.marble = m;
+      const dot = document.createElement("i"), name = document.createElement("span");
+      dot.style.background = color(m);
+      name.textContent = m.name;
+      li.append(document.createElement("em"), dot, name);
+      $("rank").append(li);
+    }
+    li.firstChild.textContent = i + 1;
+    li.style.transform = `translateY(${i * rowH}px)`;
+    li.classList.toggle("top", i < race.winnerCount);
+  });
+  $("left").textContent = race.finished.length ? `${race.finished.length}개 도착, ${race.marbles.length - race.finished.length}개 남음` : `구슬 ${race.marbles.length}개`;
+
+  if (phase !== "race") return;
+  const front = list.find((m) => !m.done);
+  if (front && front !== leader && clock - lastToast > 3.2) {
+    if (leader && !climax) toast(race.mode === "first" ? `선두 교체! ${front.name}` : `${front.name}, 꼴찌로 밀려났어요`);
+    leader = front;
+  }
+}
+
+/* ---------- 구슬 그림: 구슬 위에 이름을 바로 새긴다. 한 번만 그려 두고 재사용한다 ---------- */
+function makeSprite(m) {
+  const k = 4, r = m.r, c = document.createElement("canvas"), g = c.getContext("2d");
+  c.width = c.height = (r + 1) * 2 * k;
+  g.scale(k, k);
+  g.translate(r + 1, r + 1);
+  const words = m.name.split(/\s+/), chars = [...m.name], half = Math.ceil(chars.length / 2);
+  // 긴 이름은 띄어쓰기나 가운데에서 두 줄로 나눈다
+  const lines = words.length > 1 ? [words[0], words.slice(1).join(" ")]
+    : chars.length > 4 ? [chars.slice(0, half).join(""), chars.slice(half).join("")] : [m.name];
+  const two = lines.length > 1;
+  g.save();
+  g.beginPath(); g.arc(0, 0, r, 0, 7); g.clip();
+  g.fillStyle = color(m); g.fillRect(-r, -r, r * 2, r * 2);
+  let shade = g.createRadialGradient(-r * 0.35, -r * 0.45, r * 0.2, 0, 0, r * 1.02);
+  shade.addColorStop(0, "rgb(255 255 255 / .25)"); shade.addColorStop(0.6, "rgb(255 255 255 / 0)"); shade.addColorStop(1, "rgb(8 6 40 / .5)");
+  g.fillStyle = shade; g.fillRect(-r, -r, r * 2, r * 2);
+  g.fillStyle = "rgb(255 255 255 / .7)";
+  g.beginPath(); g.ellipse(-r * 0.25, -r * 0.8, r * 0.36, r * 0.1, -0.25, 0, 7); g.fill();
+  g.restore();
+  g.font = `700 100px ${FONT}`;
+  const widest = Math.max(...lines.map((t) => g.measureText(t).width)) / 100;
+  const size = Math.min(r * (two ? 0.64 : 0.92), (r * (two ? 1.5 : 1.75)) / widest);
+  g.font = `700 ${size}px ${FONT}`;
+  g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+  g.fillStyle = "#fff"; g.strokeStyle = "#10143c"; g.lineWidth = size * 0.13;
+  lines.forEach((t, i) => {
+    const y = (i - (lines.length - 1) / 2) * size + size * 0.05;
+    g.strokeText(t, 0, y); g.fillText(t, 0, y);
+  });
+  return c;
+}
+
+/* ---------- 배경 ---------- */
+const THEMES = {};
+const PHOTO_ALPHA = 0.45; // 계절 배경 그림의 진하기 (1이면 원본 그대로)
+// 계절마다 소재가 다르다: 봄은 금과 장미색 에나멜, 여름은 은과 바다 유리, 가을은 구리와 호박, 겨울은 은과 얼음.
+// metal은 [어두운 곳, 바탕, 빛], enamel과 gems는 [밝은 쪽, 어두운 쪽], glass는 깎은 유리의 [그늘, 빛]
+for (const [key, theme] of Object.entries({
+  spring: { bits: "petal", metal: ["#6e4c1f", "#c89d52", "#fff3d2"], enamel: ["#b9587f", "#6d2342"], glass: [[158, 92, 118], [255, 240, 245]], gems: [["#e9a3bb", "#8c3558"], ["#a9c4a4", "#3c6148"]] },
+  summer: { bits: "petal", metal: ["#3f5864", "#a8bdc8", "#ffffff"], enamel: ["#1f8298", "#0a3a55"], glass: [[44, 122, 146], [234, 252, 252]], gems: [["#7fd0d6", "#0f5d78"], ["#f3efe4", "#8b9ba0"]] },
+  autumn: { bits: "leaf", metal: ["#58290f", "#bd7a48", "#ffe6c8"], enamel: ["#a03c28", "#54150e"], glass: [[150, 78, 26], [255, 233, 190]], gems: [["#f0b25a", "#8f4410"], ["#c2583c", "#5e1a10"]] },
+  winter: { bits: "snow", metal: ["#2b4564", "#9db8d2", "#ffffff"], enamel: ["#3f74b4", "#17335c"], glass: [[76, 130, 178], [240, 250, 255]] },
+})) THEMES[key] = { ...theme, photo: Object.assign(new Image(), { src: key + ".jpg" }) };
+const BITS = { petal: ["#ffd0e0", "#ffb0cc"], leaf: ["#ffb03a", "#e2562c", "#c8321f"], snow: ["#ffffff"], firefly: ["#e8ff8a"] };
+const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], t))).join(" ")})`;
+const rnd = (i) => { const v = Math.sin(i * 127.1) * 43758.5; return v - Math.floor(v); };
+
+function drawSky(w, h, p) {
+  const { bits, photo } = THEMES[race.map];
+  // 그림을 옅게 깔고, 경주가 내려갈수록 하늘에서 숲까지 함께 내려간다
+  ctx.fillStyle = "#fffdf5"; ctx.fillRect(0, 0, w, h);
+  if (photo.naturalWidth) {
+    const tall = w * photo.naturalHeight / photo.naturalWidth;
+    ctx.globalAlpha = PHOTO_ALPHA;
+    ctx.drawImage(photo, 0, -p * (tall - h), w, tall);
+    ctx.globalAlpha = 1;
+  }
+  drawBits(w, h, bits);
+}
+
+function drawBits(w, h, kind) {
+  const t = calm.matches ? 0 : clock, colors = BITS[kind];
+  for (let i = 0; i < 90; i++) {
+    const size = 2 + rnd(i + 40) * 4, fly = kind === "firefly";
+    const x = (((rnd(i) * w + Math.sin(t * (0.5 + rnd(i + 7)) + i) * 40 + (kind === "leaf" ? t * 40 : 0)) % w) + w) % w;
+    const y = fly ? h * (0.35 + rnd(i + 90) * 0.6) + Math.sin(t * 0.8 + i * 2) * 26 : (rnd(i + 90) * h + t * (26 + size * 11)) % h;
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.globalAlpha = fly ? Math.max(0, Math.sin(t * 1.6 + i * 1.7)) * 0.9 : 0.85;
+    ctx.beginPath();
+    if (kind === "petal" || kind === "leaf") ctx.ellipse(x, y, size * 1.5, size * 0.75, t * (rnd(i + 3) - 0.5) * 4 + i, 0, 7);
+    else ctx.arc(x, y, size * 0.7, 0, 7);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- 코스 ---------- */
+const STRIPES = ["#d8322e", "#ffc933", "#17a583", "#ffffff", "#ff8fb1"];
+/* ---------- 계절 맵 장애물 ---------- */
+function oval(g, x, y, rx, ry, a, fill, edge) {
+  g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7);
+  g.fillStyle = fill; g.fill();
+  if (edge) { g.strokeStyle = edge; g.lineWidth = 4; g.stroke(); }
+}
+function path(g, points, fill, edge) {
+  g.beginPath();
+  for (const [x, y] of points) g.lineTo(x, y);
+  g.closePath(); g.fillStyle = fill; g.fill();
+  if (edge) { g.strokeStyle = edge; g.lineWidth = 4; g.stroke(); }
+}
+/* 장애물 그림. 모두 가운데가 (0, 0)이고 반지름 100이 부딪히는 크기다 */
+function gradient(g, make, stops) {
+  stops.forEach(([at, tone]) => make.addColorStop(at, tone));
+  return make;
+}
+// 빛을 받은 금속: 밝고 어두운 띠가 비스듬히 지나간다
+const polished = (g, [dark, base, light], r) => gradient(g, g.createLinearGradient(-r * 0.7, -r * 0.7, r * 0.7, r * 0.7), [[0, light], [0.3, base], [0.55, dark], [0.75, base], [1, light]]);
+function disc(g, r, fill) { g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = fill; g.fill(); }
+function setting(g, metal, width) {
+  disc(g, 100, metal[0]); disc(g, 98, polished(g, metal, 100)); disc(g, 100 - width, metal[0]);
+}
+function shine(g, r) {
+  disc(g, r, gradient(g, g.createRadialGradient(0, r * 0.9, r * 0.1, 0, r * 0.7, r * 0.9), [[0, "rgb(255 255 255 / .3)"], [1, "rgb(255 255 255 / 0)"]]));
+  g.beginPath(); g.ellipse(-r * 0.2, -r * 0.55, r * 0.5, r * 0.26, -0.35, 0, 7);
+  g.fillStyle = gradient(g, g.createLinearGradient(0, -r * 0.85, 0, -r * 0.25), [[0, "rgb(255 255 255 / .75)"], [1, "rgb(255 255 255 / .05)"]]); g.fill();
+}
+// 금속 테에 물린 둥근 보석
+const gem = ([light, dark]) => (g, { metal }) => {
+  setting(g, metal, 15);
+  disc(g, 83, gradient(g, g.createRadialGradient(-22, -28, 5, 0, 0, 86), [[0, light], [1, dark]]));
+  shine(g, 80);
+};
+// 큰 메달에 가는 선으로 새긴 계절 무늬
+const EMBLEMS = {
+  spring(g) {
+    for (let i = 0; i < 5; i++) {
+      g.save(); g.rotate((i * Math.PI * 2) / 5); g.beginPath();
+      g.moveTo(0, -10); g.bezierCurveTo(-34, -26, -26, -58, -7, -58); g.lineTo(0, -50); g.lineTo(7, -58); g.bezierCurveTo(26, -58, 34, -26, 0, -10);
+      g.moveTo(0, -16); g.lineTo(0, -34); g.stroke(); g.restore();
+    }
+  },
+  summer(g) {
+    for (const y of [-26, 0, 26]) { g.beginPath(); for (let x = -46; x <= 46; x += 2) g.lineTo(x, y + Math.sin(x / 7.3) * 8); g.stroke(); }
+  },
+  autumn(g) {
+    const half = [[0, -58], [12, -30], [34, -40], [32, -16], [56, -6], [34, 12], [38, 32], [10, 24], [0, 30]];
+    g.beginPath(); for (const [x, y] of [...half, ...half.slice(1, -1).reverse().map(([x, y]) => [-x, y])]) g.lineTo(x, y); g.closePath(); g.moveTo(0, -30); g.lineTo(0, 56); g.stroke();
+  },
+};
+function medallion(g, { metal, enamel }, map) {
+  setting(g, metal, 9);
+  disc(g, 88, gradient(g, g.createRadialGradient(-25, -30, 8, 0, 0, 92), [[0, enamel[0]], [1, enamel[1]]]));
+  g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = metal[1]; g.lineWidth = 2;
+  g.beginPath(); g.arc(0, 0, 77, 0, 7); g.stroke();
+  g.strokeStyle = metal[2]; g.lineWidth = 3; EMBLEMS[map](g);
+  g.beginPath(); g.arc(0, 0, 84, Math.PI * 1.05, Math.PI * 1.6); g.strokeStyle = "rgb(255 255 255 / .35)"; g.lineWidth = 3; g.stroke();
+}
+function pearl(g, { metal }) {
+  disc(g, 100, metal[0]);
+  disc(g, 95, gradient(g, g.createRadialGradient(-30, -35, 5, 0, 0, 98), [[0, "#ffffff"], [0.5, "#f1ebe2"], [0.85, "#c3b8ab"], [1, "#e2d9cd"]]));
+}
+function stud(g, { metal: [dark, base, light] }) {
+  disc(g, 100, dark);
+  disc(g, 95, gradient(g, g.createRadialGradient(-32, -38, 4, 0, 0, 100), [[0, light], [0.4, base], [1, dark]]));
+}
+// 구간의 자리 이름(look)마다 쓰는 그림. 한 번만 그려 두고 크기만 바꿔 쓴다
+const PARTS = { big: medallion, blossom: 0, tulip: 1, bush: 0, daisy: pearl, yellow: stud, bud: stud };
+const sprites = {};
+function sprite(look) {
+  const key = race.map + look, theme = THEMES[race.map], part = PARTS[look];
+  if (sprites[key]) return sprites[key];
+  const c = document.createElement("canvas"), g = c.getContext("2d");
+  c.width = c.height = 480; g.translate(240, 240); g.scale(2, 2); // 4K에서도 또렷한 크기
+  (typeof part === "number" ? gem(theme.gems[part]) : part)(g, theme, race.map);
+  return (sprites[key] = c);
+}
+function line(x1, y1, x2, y2, width, style) {
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineWidth = width; ctx.strokeStyle = style; ctx.stroke();
+}
+function drawSeason(top, bottom) {
+  const { course } = race, { metal, enamel } = THEMES[race.map], [dark, base, light] = metal, seen = (y, pad) => y > top - pad && y < bottom + pad;
+  drawSides(top, bottom, [[2, 12, "rgb(20 30 50 / .16)"], [-6, 13, dark], [-6, 10, base], [-8, 3, light], [course.w + 6, 13, dark], [course.w + 6, 10, base], [course.w + 4, 3, light]]);
+  const segs = course.segs.filter((s) => s[3] > top && s[1] < bottom);
+  const trace = (o, dx, dy, width, style) => {
+    ctx.beginPath(); for (const [x, y] of o.pts) ctx.lineTo(x + dx, y + dy);
+    ctx.lineWidth = width; ctx.strokeStyle = style; ctx.stroke();
+  };
+  const letters = course.strokes.filter((o) => o.tone === "letter" && seen(o.y, 340));
+  // 금속 테를 두른 에나멜 글자. 한 글자의 획들은 층마다 함께 그려야 이음새가 매끈하다
+  const across = (o, stops) => (o.mid === undefined ? base : gradient(ctx, ctx.createLinearGradient(0, o.mid - 175, 0, o.mid + 175), stops));
+  const rim = [[0, light], [0.25, base], [0.5, light], [0.75, base], [1, dark]], face = [[0, enamel[0]], [1, enamel[1]]];
+  for (const [dx, dy, more, style] of [[11, 20, 0, "rgb(20 30 50 / .1)"], [8, 14, 2, "rgb(20 30 50 / .16)"], [3, 6, 3, dark], [0, 0, 3, dark], [0, 0, 0, rim], [0, 0, -11, dark], [0, 0, -14, face]])
+    for (const o of letters) trace(o, dx, dy, o.half * 2 + more, Array.isArray(style) ? across(o, style) : style);
+  for (const o of letters) trace(o, -o.half * 0.3, -o.half * 0.34, 5, "rgb(255 255 255 / .22)");
+  // 선반과 막대: 광을 낸 금속 봉
+  const rods = (list) => { for (const [dx, dy, more, style] of [[5, 10, 0, "rgb(20 30 50 / .18)"], [0, 0, 3, dark], [0, 0, 0, base]]) for (const o of list) trace(o, dx, dy, o.half * 2 + more, style); for (const o of list) trace(o, -o.half * 0.2, -o.half * 0.35, o.half * 0.45, light); };
+  rods(course.strokes.filter((o) => o.tone === "shelf" && seen(o.y, 200)));
+  if (!course.winter) rods([...segs.filter((s) => !s.tone), ...course.roofs.filter((o) => seen(o.y, 60)).flatMap((o) => roofLines(o, race.spin))].map((s) => ({ pts: [[s[0], s[1]], [s[2], s[3]]], half: 5 + flash(s.shape?.hitAt) * 2 })));
+  if (course.winter) drawIce(segs, seen);
+  else drawJewels(seen);
+  if (phase === "setup" || phase === "countdown") line(4, GATE, course.w - 4, GATE, 9, dark);
+  if (seen(course.finish, 60)) for (let i = 0; i * 20 < course.w; i++) for (let j = 0; j < 2; j++) {
+    ctx.fillStyle = (i + j) % 2 ? "#fff" : enamel[1];
+    ctx.fillRect(i * 20, course.finish + j * 15, 20, 15);
+  }
+}
+// 방금 부딪힌 장애물은 0.3초 동안 1에서 0으로 줄어드는 값을 받아 톡 튀어 보인다
+const flash = (hitAt) => (hitAt === undefined ? 0 : clamp(1 - (race.time - hitAt) / 0.3, 0, 1));
+// 바람개비: 능선을 따라 빛과 그늘이 갈리는 가는 금속 날개 넷
+function blades(o) {
+  const { metal: [dark, base, light], enamel } = THEMES[race.map], turn = o.w * race.spin, tip = o.half + (o.fan ? 8 : 4), wide = o.fan ? 17 : 12;
+  const wing = (i, dx = 0, dy = 0) => {
+    const a = turn + (i * Math.PI) / 2, at = (r, side) => [o.x + dx + Math.cos(a) * r - Math.sin(a) * side, o.y + dy + Math.sin(a) * r + Math.cos(a) * side];
+    return [at(0, 0), at(tip * 0.3, -wide), at(tip, 0), at(tip * 0.3, wide)];
+  };
+  for (let i = 0; i < 4; i++) path(ctx, wing(i, 6, 12), "rgb(20 30 50 / .16)");
+  for (let i = 0; i < 4; i++) {
+    const [hub, up, end, down] = wing(i), long = i % 2 === 0;
+    path(ctx, [hub, up, end], long ? light : enamel[0]); path(ctx, [hub, down, end], long ? base : enamel[1]);
+    ctx.beginPath(); for (const [x, y] of [hub, up, end, down]) ctx.lineTo(x, y); ctx.closePath(); ctx.lineWidth = 1.6; ctx.strokeStyle = dark; ctx.stroke();
+  }
+  ctx.drawImage(sprite("yellow"), o.x - 15.6, o.y - 15.6, 31.2, 31.2);
+}
+function drawJewels(seen) {
+  const { course } = race;
+  for (const o of course.shapes) if (seen(o.y, 200)) crystal(o);
+  for (const o of course.rotors) if (seen(o.y, 240)) blades(o);
+  // 벽에 반쯤 묻힌 보석은 벽 안쪽만 보인다
+  ctx.save(); ctx.beginPath(); for (const [x, y] of inside(cam.y - 1500, cam.y + 1500)) ctx.lineTo(x, y); ctx.clip();
+  for (const c of course.circles) if (seen(c.y, c.r + 30)) {
+    const size = (c.r + flash(c.hitAt) * 4) * 1.2;
+    oval(ctx, c.x + 4, c.y + c.r * 0.22 + 3, c.r, c.r, 0, "rgb(20 30 50 / .2)");
+    ctx.drawImage(sprite(c.look), c.x - size, c.y - size, size * 2, size * 2);
+  }
+  ctx.restore();
+}
+
+/* ---------- 겨울 얼음 장애물 ---------- */
+// 한 번 그려 둔 그림. 크기 100이 부딪히는 반지름이다
+const iceArt = {};
+function iceSprite(key, paint, size = 720) {
+  if (iceArt[key]) return iceArt[key];
+  const c = document.createElement("canvas"), g = c.getContext("2d");
+  c.width = c.height = size; g.translate(size / 2, size / 2); g.scale(size / 240, size / 240); g.lineCap = "round"; g.lineJoin = "round";
+  paint(g);
+  return (iceArt[key] = c);
+}
+function stamp(img, x, y, r, turn = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(turn);
+  ctx.drawImage(img, -r * 1.2, -r * 1.2, r * 2.4, r * 2.4);
+  ctx.restore();
+}
+function strokeFlake(g, width, style, lines) {
+  g.lineWidth = width; g.strokeStyle = style; g.beginPath();
+  for (const [x1, y1, x2, y2] of lines) { g.moveTo(x1 * 100, y1 * 100); g.lineTo(x2 * 100, y2 * 100); }
+  g.stroke();
+}
+// 큰 눈송이: 구슬이 드나드는 빈 자리에는 아무 장식도 그리지 않는다
+function paintBigFlake(g) {
+  for (const [width, style] of [[6.8, "#1d4673"], [4.6, "#7fb6dc"], [1.5, "#f4fbff"]]) strokeFlake(g, width, style, BIG_FLAKE);
+}
+// 눈송이: 부딪히는 선(FLAKE)을 그대로 쓰고, 어두운 테두리와 밝은 결을 겹쳐 깎은 얼음처럼 보인다
+function paintFlake(g) {
+  const strokes = (...rest) => strokeFlake(g, ...rest);
+  // 안쪽의 짧은 잔가지는 장식이다
+  const fine = Array.from({ length: 6 }, (_, i) => (i * Math.PI) / 3).flatMap((a) => [-1, 1].flatMap((side) => [[0.34, 0.16], [0.8, 0.13]].map(([r, len]) =>
+    [Math.cos(a) * r, Math.sin(a) * r, Math.cos(a) * r + Math.cos(a + side * 1.05) * len, Math.sin(a) * r + Math.sin(a + side * 1.05) * len])));
+  strokes(7, "#1d4673", fine); strokes(11, "#1d4673", FLAKE);
+  strokes(4, "#7fb6dc", fine); strokes(7.5, "#7fb6dc", FLAKE);
+  strokes(1.6, "#f4fbff", fine); strokes(2.6, "#f4fbff", FLAKE);
+  const hex = (r) => { g.beginPath(); for (let i = 0; i < 6; i++) g.lineTo(Math.cos((i * Math.PI) / 3) * r, Math.sin((i * Math.PI) / 3) * r); g.closePath(); };
+  hex(19); g.fillStyle = "#a9d3ec"; g.fill(); g.lineWidth = 3; g.strokeStyle = "#1d4673"; g.stroke();
+  hex(9); g.fillStyle = "#f4fbff"; g.fill();
+}
+// 얼음 구슬: 가장자리가 짙고 속이 비치는 유리 느낌
+function paintOrb(g) {
+  const body = g.createRadialGradient(-25, -35, 5, 0, 0, 100);
+  body.addColorStop(0, "#ffffff"); body.addColorStop(0.35, "#d3eaf7"); body.addColorStop(0.75, "#84b7da"); body.addColorStop(1, "#33689c");
+  g.beginPath(); g.arc(0, 0, 98, 0, 7); g.fillStyle = body; g.fill();
+  g.save(); g.clip();
+  // 속에 난 금
+  g.strokeStyle = "rgb(255 255 255 / .55)"; g.lineWidth = 1.6; g.beginPath();
+  for (const line of [[-70, 30, -28, 12, 8, 34, 52, 18, 88, 40], [-28, 12, -12, -30, 26, -52], [8, 34, 2, 88], [52, 18, 60, -24]])
+    for (let i = 0; i < line.length; i += 2) g[i ? "lineTo" : "moveTo"](line[i], line[i + 1]);
+  g.stroke();
+  g.beginPath(); g.arc(0, 0, 84, 0.35, 1.9); g.lineWidth = 7; g.strokeStyle = "rgb(235 248 255 / .55)"; g.stroke();
+  g.restore();
+  g.beginPath(); g.ellipse(-36, -50, 26, 12, -0.65, 0, 7); g.fillStyle = "rgb(255 255 255 / .9)"; g.fill();
+  g.beginPath(); g.arc(0, 0, 97, 0, 7); g.lineWidth = 5; g.strokeStyle = "#1d4673"; g.stroke();
+}
+function paintBead(g) {
+  const body = g.createRadialGradient(-30, -35, 5, 0, 0, 100);
+  body.addColorStop(0, "#f4fbff"); body.addColorStop(0.45, "#7fb0d6"); body.addColorStop(1, "#1d4673");
+  g.beginPath(); g.arc(0, 0, 100, 0, 7); g.fillStyle = body; g.fill();
+}
+// 깎은 얼음: 면마다 빛을 받는 방향에 따라 밝기가 다르다
+function crystal({ points, hitAt }) {
+  const n = points.length, cx = points.reduce((s, p) => s + p[0], 0) / n, cy = points.reduce((s, p) => s + p[1], 0) / n;
+  const glow = flash(hitAt), { glass, metal } = THEMES[race.map];
+  path(ctx, points.map(([x, y]) => [x + 3, y + 8]), "rgb(20 45 80 / .22)");
+  points.forEach(([x1, y1], i) => {
+    const [x2, y2] = points[(i + 1) % n], mx = (x1 + x2) / 2 - cx, my = (y1 + y2) / 2 - cy;
+    const light = clamp(0.5 - (mx * 0.5 + my * 0.85) / Math.hypot(mx, my) / 2 + glow * 0.4, 0, 1);
+    const inner = [[x1, y1], [x2, y2], [cx + (x2 - cx) * 0.45, cy + (y2 - cy) * 0.45], [cx + (x1 - cx) * 0.45, cy + (y1 - cy) * 0.45]];
+    path(ctx, inner, mix(...glass, light));
+  });
+  path(ctx, points.map(([x, y]) => [cx + (x - cx) * 0.46, cy + (y - cy) * 0.46]), mix(glass[0].map((v, i) => lerp(v, glass[1][i], 0.6)), [255, 255, 255], glow));
+  ctx.beginPath(); for (const [x, y] of points) ctx.lineTo(x, y); ctx.closePath();
+  ctx.lineWidth = 2; ctx.strokeStyle = metal[0]; ctx.stroke();
+}
+function drawIce(segs, seen) {
+  const { course } = race;
+  for (const [dy, width, style] of [[6, 11, "rgb(20 45 80 / .22)"], [0, 12, "#1d4673"], [0, 8, "#8fc1e2"], [-2, 2.4, "#f4fbff"]])
+    for (const [x1, y1, x2, y2] of segs.filter((s) => !s.tone)) line(x1, y1 + dy, x2, y2 + dy, width, style);
+  for (const o of course.shapes) if (seen(o.y, 200)) crystal(o);
+  for (const o of course.rotors) if (seen(o.y, 240)) stamp(o.big ? iceSprite("bigFlake", paintBigFlake, 1440) : iceSprite("flake", paintFlake), o.x, o.y, o.half, o.w * race.spin);
+  // 벽에 반쯤 묻힌 구슬은 벽 안쪽만 보인다
+  ctx.save(); ctx.beginPath(); for (const [x, y] of inside(cam.y - 1500, cam.y + 1500)) ctx.lineTo(x, y); ctx.clip();
+  for (const c of course.circles) if (seen(c.y, c.r + 30)) {
+    const glow = flash(c.hitAt);
+    oval(ctx, c.x + 2, c.y + 6, c.r, c.r, 0, "rgb(20 45 80 / .22)");
+    stamp(c.look === "orb" ? iceSprite("orb", paintOrb) : iceSprite("bead", paintBead), c.x, c.y, c.r + glow * 5);
+    if (glow) { ctx.beginPath(); ctx.arc(c.x, c.y, c.r + 4 + glow * 5, 0, 7); ctx.lineWidth = 3; ctx.strokeStyle = `rgb(255 255 255 / ${glow})`; ctx.stroke(); }
+  }
+  ctx.restore();
+}
+
+// 판의 옆선. x는 판 왼쪽 끝에서 잰 거리
+function sideLine(x, top, bottom) {
+  const { bend } = race.course, ys = [top, bottom];
+  // 둥근 판은 꺾이는 점 사이를 잘게 나눠 곡선으로 그린다
+  const fine = bend?.round ? 14 : 1;
+  if (bend) for (let i = 0; i <= bend.count * fine; i++) { const y = bend.from + (i * bend.step) / fine; if (y > top && y < bottom) ys.push(y); }
+  return ys.sort((a, b) => a - b).map((y) => [x + bendAt(race.course, y), y]);
+}
+function drawSides(top, bottom, strips) {
+  ctx.lineCap = "butt"; ctx.lineJoin = "miter";
+  for (const [x, width, style] of strips) {
+    ctx.beginPath(); for (const [px, y] of sideLine(x, top, bottom)) ctx.lineTo(px, y);
+    ctx.lineWidth = width; ctx.strokeStyle = style; ctx.stroke();
+  }
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+}
+const inside = (top, bottom) => [...sideLine(0, top, bottom), ...sideLine(race.course.w, top, bottom).reverse()];
+
+// 핀볼 막대: 축 쪽이 굵고 끝이 가는 흰 막대. 아래쪽에 두께가 보인다
+function drawFlippers() {
+  const [dark, base, light] = THEMES[race.map].metal, { thick, thin } = FLIPPER;
+  for (const f of race.course.flippers) {
+    const [tx, ty] = flipperTip(race, f), a = Math.atan2(ty - f.y, tx - f.x), lean = Math.acos((thick - thin) / f.long);
+    const shape = (dy, grow, style) => {
+      ctx.beginPath(); ctx.arc(f.x, f.y + dy, thick + grow, a + lean, a - lean); ctx.arc(tx, ty + dy, thin + grow, a - lean, a + lean); ctx.closePath();
+      ctx.fillStyle = style; ctx.fill();
+    };
+    shape(12, 2, "rgb(20 30 50 / .22)"); shape(5, 0, dark); shape(0, 0, dark); shape(0, -3, "#fff"); shape(1.5, -6, "#eceff6");
+    for (const [r, style] of [[8, dark], [6, base], [2.5, light]]) { ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, 7); ctx.fillStyle = style; ctx.fill(); }
+  }
+}
+function drawCourse(top, bottom) {
+  drawSeason(top, bottom);
+  drawFlippers();
+}
+
+function drawMarbles(top, bottom, behind) {
+  const visible = race.marbles.filter((m) => m.y > top && m.y < bottom && (m.ghostUntil > race.time) === behind);
+  ctx.fillStyle = "rgb(0 0 20 / .4)"; ctx.beginPath();
+  for (const m of visible) { const x = m.x + 2 + (m.dx || 0), y = m.y + 6 + (m.dy || 0); ctx.moveTo(x + m.r, y); ctx.arc(x, y, m.r, 0, 7); }
+  ctx.fill();
+  for (const m of visible) {
+    m.sprite ??= makeSprite(m);
+    // 이름이 읽히도록 구르는 쪽으로 살짝만 기운다
+    m.tilt = lerp(m.tilt || 0, clamp(m.vx / 1200, -0.18, 0.18), 0.05);
+    ctx.save();
+    ctx.translate(m.x + (m.dx || 0), m.y + (m.dy || 0)); ctx.rotate(m.tilt);
+    ctx.drawImage(m.sprite, -m.r - 1, -m.r - 1, m.r * 2 + 2, m.r * 2 + 2);
+    ctx.restore();
+    if (m === leader && (!m.done || phase === "won")) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(m.x, m.y, m.r + 3, 0, 7); ctx.stroke(); }
+  }
+}
+
+function drawMap(h, left = 0) {
+  const x = left + 26, y = 26, mw = 78, mh = h - 52, from = GATE - 360, k = mh / (race.course.finish + 60 - from), at = (v) => y + (v - from) * k;
+  ctx.fillStyle = "rgb(10 14 48 / .82)";
+  ctx.beginPath(); ctx.roundRect(x - 8, y - 8, mw + 16, mh + 16, 12); ctx.fill();
+  const { segs, rotors, roofs, circles } = race.course, side = race.course.bend?.amp ?? 0, mx = (v) => x + ((v + side) / (race.course.w + side * 2)) * mw;
+  const strokes = (lines, style) => {
+    ctx.strokeStyle = style; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (const [x1, y1, x2, y2] of lines) { ctx.moveTo(mx(x1), at(y1)); ctx.lineTo(mx(x2), at(y2)); }
+    ctx.stroke();
+  };
+  strokes(segs.filter((s) => s.tone !== "letter"), "rgb(207 213 245 / .6)");
+  strokes(segs.filter((s) => s.tone === "letter"), "#ffc933");
+  strokes(rotors.flatMap((o) => rotorArms(o, race.spin)), "rgb(255 100 88 / .75)");
+  strokes(roofs.flatMap((o) => roofLines(o, race.spin)), "rgb(70 214 176 / .75)");
+  ctx.fillStyle = "rgb(255 201 51 / .55)";
+  for (const c of circles) {
+    const q = c.big ? 5 : c.kick ? 2 : 0.6;
+    ctx.fillRect(mx(c.x) - q, at(c.y) - q, q * 2, q * 2);
+  }
+  ctx.fillStyle = "#ffc933"; ctx.fillRect(x, at(race.course.finish), mw, 4);
+  for (const m of race.marbles) {
+    if (m.y < from || m.done) continue;
+    const big = m === leader;
+    ctx.fillStyle = big ? "#fff" : color(m, 65);
+    ctx.beginPath(); ctx.arc(mx(m.x), at(m.y), big ? 5.5 : 2.6, 0, 7); ctx.fill();
+  }
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
+  ctx.strokeRect(x, Math.max(y, at(cam.y - cam.h / 2)), mw, cam.h * k);
+}
+
+const SCENES = { night: ["#2b2d5b", "#57508a"], cream: ["#fdf6e6", "#fbefd6"] };
+function drawAward(w, h) {
+  const key = $("backdrop").value, photo = THEMES[key]?.photo;
+  if (photo?.naturalWidth) {
+    const tall = w * photo.naturalHeight / photo.naturalWidth;
+    ctx.drawImage(photo, 0, -(tall - h) * 0.4, w, tall);
+    // 글자와 트로피가 읽히도록 크림색을 가운데로 갈수록 진하게 덮는다
+    const veil = ctx.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, w * 0.6);
+    veil.addColorStop(0, "rgb(253 246 230 / .88)"); veil.addColorStop(1, "rgb(253 246 230 / .25)");
+    ctx.fillStyle = veil; ctx.fillRect(0, 0, w, h);
+  } else {
+    const [from, to] = SCENES[key] || SCENES.cream, g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, from); g.addColorStop(1, to);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  }
+  for (const c of confetti) {
+    ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.a); ctx.scale(1, Math.cos(c.a * 2.3));
+    ctx.fillStyle = c.color; ctx.fillRect(-c.s, -c.s * 0.5, c.s * 2, c.s); ctx.restore();
+  }
+}
+function burst(x, y, n, angle) {
+  if (calm.matches) return;
+  for (let i = 0; i < n; i++) {
+    const a = angle + (Math.random() - 0.5) * 1.1, v = SH * (0.5 + Math.random() * 1.1);
+    confetti.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: Math.random() * 6, spin: (Math.random() - 0.5) * 9, s: 5 + Math.random() * 7, color: STRIPES[i % 5] });
+  }
+}
+
+/* ---------- 카메라와 한 장면 ---------- */
+// 어지럽지 않도록 흔들림, 좌우 이동, 잦은 확대가 없다. 경주 중에는 아래로만 부드럽게 내려간다
+function aim(dt) {
+  const list = ordered().filter((m) => !m.done);
+  // 끝까지 남기 방식은 당첨 경계에 걸린 구슬을 따라간다
+  const focus = phase === "won" ? leader : race.mode === "first" ? list[0] : list[Math.min(race.winnerCount, list.length - 1)];
+  // 따라갈 구슬이 깔때기에 들어오면 깔때기부터 결승선까지 한 화면에 잡고 멈춘다. 핀볼 막대에 맞아 오르내려도 화면은 움직이지 않는다
+  const rest = race.course.finish + 60 - cam.h / 2;
+  const y = phase === "countdown" ? GATE : phase === "won" ? rest : focus ? Math.max(cam.goal ?? GATE, focus.y > race.course.funnel ? rest : Math.min(focus.y + 60, rest)) : cam.y;
+  // 두 번 부드럽게 따라가서 선두가 바뀌거나 튀어도 화면이 갑자기 빨라지지 않는다
+  cam.goal = y; cam.soft = lerp(cam.soft ?? cam.y, y, 1 - Math.exp(-dt * 3.6));
+  cam.y = lerp(cam.y, cam.soft, 1 - Math.exp(-dt * 3.6));
+  cam.h = lerp(cam.h, (climax ? 800 : 940) * (small ? 0.68 : 1), 1 - Math.exp(-dt * 1.2));
+}
+
+function draw(dt) {
+  const w = SW, h = SH, cw = Math.round(w * density), ch = Math.round(h * density);
+  if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+  const setup = phase === "setup";
+  ctx.setTransform(density, 0, 0, density, 0, 0);
+  if (phase === "result") return drawAward(w, h);
+
+  if (setup) {
+    // 구슬 명단과 맵 앞부분을 함께 보여 준다. 맵을 고른 뒤에는 9초 동안 아래까지 훑고 처음으로 돌아온다
+    const t = tour && !calm.matches ? clamp((clock - tour - 0.7) / 9, 0, 1) : 1, start = GATE + 210;
+    cam = { y: t < 1 ? lerp(start, race.course.finish - 480, t * t * (3 - 2 * t)) : start, h: 1260 };
+  }
+  else aim(dt);
+  const left = setup && !small ? 550 : 130, right = setup ? 0 : small ? 370 : 300;
+  const wide = race.course.w, side = race.course.bend?.amp ?? 0;
+  const fit = (w - left - right) / (wide + side * 2 + 40);
+  const scale = Math.min(h / cam.h, fit);
+
+  drawSky(w, h, clamp((cam.y - GATE) / (race.course.finish - GATE), 0, 1));
+  ctx.save();
+  ctx.translate(left + (w - left - right) / 2, h / 2);
+  ctx.scale(scale, scale);
+  ctx.translate(-wide / 2, -cam.y);
+  const half = h / scale / 2 + 40, top = cam.y - half, bottom = cam.y + h / scale + 40;
+  drawMarbles(top, bottom, true);
+  drawCourse(top, bottom);
+  drawMarbles(top, bottom, false);
+  // 휴대폰에서는 구슬 속 글자가 작아서 앞 순서 3개에 큰 이름표를 덧붙인다
+  if (small && (phase === "race" || phase === "won")) {
+    ctx.font = `700 ${34 / scale}px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    ctx.lineWidth = 6; ctx.lineJoin = "round"; ctx.strokeStyle = "#0a0e30"; ctx.fillStyle = "#fff";
+    for (const m of ordered().filter((o) => !o.done).slice(0, 3)) {
+      ctx.strokeText(m.name, m.x, m.y + m.r + 34 / scale); ctx.fillText(m.name, m.x, m.y + m.r + 34 / scale);
+    }
+  }
+  ctx.restore();
+  drawMap(h, setup && !small ? 420 : 0);
+
+  if (phase === "countdown" && countdown <= 3) {
+    const n = Math.ceil(countdown), t = n - countdown, size = h * 0.5 * (calm.matches ? 1 : 1 + 0.6 * (1 - Math.min(1, t * 5)) ** 2);
+    ctx.globalAlpha = clamp((1 - t) * 4, 0, 1);
+    ctx.font = `${size}px ${DISPLAY}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    ctx.lineWidth = size * 0.07; ctx.strokeStyle = "#8f1b18"; ctx.fillStyle = "#ffc933";
+    const x = left + (w - left - right) / 2;
+    ctx.strokeText(n, x, h * 0.55); ctx.fillText(n, x, h * 0.55);
+    ctx.globalAlpha = 1;
+  }
+  if (climax && phase !== "countdown") {
+    // 결정적 순간에는 가장자리를 어둡게 해서 시선을 모은다
+    const v = ctx.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, Math.hypot(w, h) / 2);
+    v.addColorStop(0, "rgb(0 0 20 / 0)"); v.addColorStop(1, "rgb(0 0 20 / .7)");
+    ctx.fillStyle = v; ctx.fillRect(0, 0, w, h);
+  }
+}
+
+function runEffects(dt) {
+  for (const e of race.events) {
+    if (ac) playHit(e);
+  }
+  race.events.length = 0;
+  for (const c of confetti) {
+    const drag = Math.exp(-dt * 1.6);
+    c.vx *= drag; c.vy = c.vy * drag + SH * 0.55 * dt;
+    c.x += c.vx * dt; c.y += c.vy * dt; c.a += c.spin * dt;
+  }
+  confetti = confetti.filter((c) => c.y < SH + 40);
+}
+
+// 금색 배지에 빨간 줄
+const medal = (text) => `<svg viewBox="-100 -100 200 260" aria-hidden="true"><path d="M-62 50L-92 135-52 128-32 160 4 70ZM62 50L92 135 52 128 32 160-4 70Z" fill="#f0a21f"/><path d="M-47 60L-72 131-52 128-24 68ZM47 60L72 131 52 128 24 68Z" fill="#d8322e"/><circle r="98" fill="#fdb934"/><circle r="80" fill="none" stroke="#d8322e" stroke-width="9"/><circle r="66" fill="#ffcf57"/><text y="6" text-anchor="middle" dominant-baseline="middle" font-size="${String(text).length > 2 ? 62 : 96}" fill="#fff" stroke="#c0281f" stroke-width="14" stroke-linejoin="round" paint-order="stroke">${text}</text></svg>`;
+
+function finish() {
+  phase = "result"; wonAt = clock;
+  const prize = $("prize").value.trim();
+  history.push({ prize, names: race.winners });
+  store.set("history", JSON.stringify(history));
+  const title = prize ? `${prize} 당첨!` : "최종 우승!";
+  $("resultTitle").textContent = title;
+  $("ribbon").firstElementChild.textContent = title;
+  $("ribbon").setAttribute("font-size", Math.min(150, 1150 / title.length));
+  $("roll").hidden = true; $("winners").hidden = false;
+  $("showRoll").textContent = "우승자 명단"; $("showRoll").setAttribute("aria-expanded", false);
+  $("result").classList.toggle("dark", $("backdrop").value === "night");
+  $("winners").replaceChildren(...race.winners.map((name, i) => {
+    const div = document.createElement("div");
+    div.innerHTML = medal(race.mode === "first" ? i + 1 : "★");
+    div.append(name);
+    div.style.animationDelay = `${0.45 + Math.min(i * 0.18, 2)}s`;
+    return div;
+  }));
+  $("winners").classList.toggle("many", race.winners.length > 1);
+  $("winners").classList.toggle("long", race.winners[0].length > 7);
+  $("again").hidden = new Set(race.marbles.map((m) => m.name)).size - race.winners.length < 2;
+  $("live").hidden = $("tools").hidden = true;
+  $("toast").classList.remove("on");
+  $("result").show();
+  ($("again").hidden ? $("back") : $("again")).focus();
+  if (ac) { stopMusic(0.25); play("win", 0.9); }
+  burst(0, SH * 0.9, 130, -1.05);
+  burst(SW, SH * 0.9, 130, -2.1);
+}
+
+// 경기 속도: 마지막 당첨이 걸린 구슬이 깔때기에 모일 때부터 느려지고, 핀볼 막대를 지나 결승선까지 더 느려지며, 당첨 구슬이 통과하는 동안에도 느리다
+function slow() {
+  const { finish, flippers: [{ y: gate }] } = race.course;
+  if (phase === "won") return leader.y > finish - 200 ? 0.4 : 1;
+  if (!climax) return 1;
+  const front = Math.max(...race.marbles.filter((m) => !m.done).map((m) => m.y));
+  // 핀볼 막대에서 오래 튕기면 지루하지 않게 차츰 제 속도로 돌아온다
+  return lerp(clamp(0.5 + (clock - climaxAt - 5) * 0.15, 0.5, 1), 0.1, clamp((front - gate) / (finish - 40 - gate), 0, 1));
+}
+
+function frame(now) {
+  const dt = clamp((now - last) / 1000, 0, 0.05);
+  last = now; clock += dt;
+  if (phase === "countdown") {
+    const before = countdown, passed = (t) => before > t && countdown <= t;
+    countdown -= dt;
+    const n = [3, 2, 1].find(passed);
+    if (n && ac) play("count", 1);
+    if (ac && passed(0)) play("go", 1);
+    if (countdown <= 0) { phase = "race"; toast("출발!"); }
+  }
+  // 바람개비는 출발 전에도 돈다. 경주가 시작되면 stepRace가 이어서 돌린다
+  if ((phase === "setup" || phase === "countdown") && !calm.matches) race.spin += dt;
+  if (phase === "race") {
+    const near = climax || isClimax(race);
+    if (near && !climax) toast(race.winnerCount > 1 ? "마지막 한 자리!" : "과연 누구?");
+    if (near !== climax) musicTo(near ? 0.22 : 0.55, 0.4);
+    if (near && !climax) climaxAt = clock;
+    climax = near;
+    backlog += dt * slow();
+    while (backlog >= STEP && !race.winners) { stepRace(race); backlog -= STEP; }
+    if (ac && climax) playRoll();
+    if (now - lastRank > 200) { updateRank(); lastRank = now; }
+    if (race.winners) {
+      phase = "won"; shownAt = clock + 6;
+      // 당첨이 결정된 구슬을 비춘다
+      leader = race.mode === "first" ? race.finished.at(-1) : ordered()[0];
+      updateRank();
+    }
+  } else if (phase === "won") {
+    // 구슬은 결승선에서 멈추지 않고 화면 아래로 떨어져 사라진다. 당첨 구슬이 사라지면 결과를 보여 준다
+    backlog += dt * slow();
+    while (backlog >= STEP) { stepRace(race); backlog -= STEP; }
+    if (leader.y > cam.y + cam.h / 2 + 60 || clock > shownAt) finish();
+  }
+  // 섞은 구슬이 제각각 휘어진 길로 새 자리까지 옮겨 간다
+  mixing += calm.matches || phase === "race" ? 9 : dt;
+  for (const m of race.marbles) if (m.from) {
+    const [x, y, wait, curve] = m.from, t = clamp((mixing - wait) / 1.5, 0, 1), left = 1 - t * t * (3 - 2 * t), side = Math.sin(t * Math.PI) * curve;
+    m.dx = x * left - y * side; m.dy = y * left + x * side;
+    if (t === 1) m.from = null;
+  }
+  runEffects(dt);
+  draw(dt);
+  requestAnimationFrame(frame);
+}
+$("maps").append(...Object.entries(MAPS).map(([key, { name }]) => {
+  const label = option("map", key, name);
+  label.style.background = `url(${key}.jpg) center 45% / cover`;
+  return label;
+}));
+$("shapes").append(...Object.entries(SHAPES).map(([key, { name }]) => option("shape", key, name)));
+$("counts").append(...[1, 2, 3, 4, 5].map((n) => option("count", n, `${n}명`)));
+for (const [name, first] of [["map", "spring"], ["shape", "straight"], ["mode", "first"], ["count", 1]]) { select(name, first); select(name, store.get(name)); }
+$("useGroup").checked = !!store.get("useGroup");
+
+fitStage();
+showHistory();
+refresh();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
