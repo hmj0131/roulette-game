@@ -50,8 +50,11 @@
   .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
   .modes label { position: relative; padding: 10px; border: 2px solid var(--ink); border-radius: 6px; text-align: center; cursor: pointer; }
   .modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .modes.four { grid-template-columns: repeat(4, 1fr); } .modes.five { grid-template-columns: repeat(5, 1fr); }
-  .modes.four label, .modes.five label { padding: 8px 2px; font-size: 15px; white-space: nowrap; }
+  .modes.four { grid-template-columns: repeat(4, 1fr); }
+  .count { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .count button { width: 48px; height: 46px; border: 2px solid var(--ink); border-radius: 6px; background: #fff; color: var(--ink); font-size: 26px; line-height: 1; cursor: pointer; } .count button:hover { background: #eceaf5; }
+  .count input { width: 84px; text-align: center; font-weight: 700; font-size: 20px; appearance: textfield; } .count input::-webkit-inner-spin-button { appearance: none; }
+  .modes.four label { padding: 8px 2px; font-size: 15px; white-space: nowrap; }
   .check { display: flex; gap: 10px; align-items: center; font-weight: 700; cursor: pointer; } .check input { width: 22px; height: 22px; margin: 0; accent-color: var(--red); }
   .modes label:has(:checked) { background: var(--ink); color: #fff; font-weight: 700; }
   .modes label:has(:focus-visible) { outline: 3px solid var(--red); outline-offset: 3px; }
@@ -68,6 +71,7 @@
   .buttons { display: grid; grid-template-columns: auto 1fr; gap: 12px; }
   #mixNames { padding: calc(14px + .095em) 24px calc(14px - .095em); background: var(--ink); box-shadow: 0 6px 0 #05071c; } #mixNames:active { box-shadow: 0 1px 0 #05071c; }
   select, .file { width: 100%; height: 46px; padding: 0 10px; border: 2px solid var(--ink); border-radius: 6px; background: #fff; color: var(--ink); font: inherit; }
+  .look { display: flex; gap: 12px; align-items: center; } #look { flex: none; width: 144px; height: 81px; border: 2px solid var(--ink); border-radius: 6px; background: center / cover; }
   .file { position: relative; display: grid; place-items: center; cursor: pointer; white-space: nowrap; }
   .file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
   .file:has(:focus-visible) { outline: 3px solid var(--red); outline-offset: 3px; }
@@ -120,6 +124,9 @@
   dialog.dark #winners { color: #fff; }
   dialog.titled { padding-top: 240px; }
   dialog.titled #award { width: 452px; height: 300px; }
+  /* 당첨자가 6명 이상이면 트로피를 줄이고 다섯 명씩 줄을 맞춘다 */
+  dialog.crowd #award { height: 330px; } dialog.titled.crowd #award { height: 200px; }
+  dialog.crowd #winners.many { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px 16px; width: 1480px; max-width: none; max-height: 420px; font-size: 56px; }
   dialog .names { border: 4px solid #b9ada3; background: #fff9ec; color: #4d4a6e; box-shadow: 0 7px 0 #b9ada3; } dialog .names:hover { background: #fff; }
   .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 24px; padding-bottom: 16px; align-items: center; }
 
@@ -138,7 +145,7 @@
   body.small #toast { font-size: 64px; }
   body.small #tools { flex-direction: column; } body.small #tools button { font-size: 32px; padding: calc(12px - .06em) 28px calc(12px + .06em); }
   body.small dialog .go, body.small dialog .names { font-size: 46px; padding: calc(20px + .095em) 40px calc(20px - .095em); } body.small #roll { font-size: 38px; }
-  body.small #award { height: 390px; } body.small dialog.titled #award { height: 270px; } body.small #winners { max-height: 230px; font-size: 150px; } body.small #winners.long { font-size: 96px; } body.small #winners.many { font-size: 72px; }
+  body.small #award { height: 390px; } body.small dialog.titled #award { height: 270px; } body.small dialog.crowd #award { height: 240px; } body.small dialog.titled.crowd #award { height: 150px; } body.small #winners { max-height: 230px; font-size: 150px; } body.small #winners.long { font-size: 96px; } body.small #winners.many { font-size: 72px; }
   @media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01s !important; animation-delay: 0s !important; transition: none !important; } #toast.on { animation-duration: 2.2s !important; } }
 </style>
 </head>
@@ -254,16 +261,18 @@
   </fieldset>
   <fieldset>
     <legend>당첨 인원</legend>
-    <div class="modes five" id="counts"></div>
+    <div class="count"><button type="button" id="fewer" aria-label="한 명 줄이기">−</button><input type="number" id="count" min="1" max="20" value="1" inputmode="numeric" aria-label="당첨 인원" aria-describedby="countHint status"><button type="button" id="more" aria-label="한 명 늘리기">+</button><span class="hint" id="countHint">명 (1~20명)</span></div>
   </fieldset>
   <div class="field"><label for="prize">상품이나 벌칙</label><input type="text" id="prize" maxlength="30" placeholder="상품을 적어 넣으세요 (예: 1등 태블릿)"></div>
   <div class="row">
     <div class="field"><label for="music">배경음악</label><select id="music"></select></div>
     <label class="file" style="width:130px">내 음악 넣기<input type="file" id="myMusic" accept="audio/*"></label>
   </div>
-  <div class="field"><label for="backdrop">당첨 화면 배경</label>
-    <select id="backdrop"><option value="cream">크림색</option><option value="spring">봄</option><option value="summer">여름</option><option value="autumn">가을</option><option value="winter">겨울</option><option value="night">밤하늘</option><option value="nj">NJ 신년회</option><option value="nj-title">NJ 신년회 (제목)</option></select>
+  <div class="row">
+    <div class="field"><label for="backdrop">당첨 화면 배경</label><select id="backdrop"><option value="cream">크림색</option><option value="spring">봄</option><option value="summer">여름</option><option value="autumn">가을</option><option value="winter">겨울</option><option value="night">밤하늘</option><option value="nj">NJ 신년회</option><option value="nj-title">NJ 신년회 (제목)</option></select></div>
+    <label class="file" style="width:130px">내 그림 넣기<input type="file" id="myPhoto" accept="image/*" aria-describedby="photoHint"></label>
   </div>
+  <div class="look"><div id="look" role="img" aria-label="고른 배경 미리보기"></div><p class="hint" id="photoHint" role="status">내 그림은 16:9 비율, 1920×1080 이상(4K 화면은 3840×2160)이 좋습니다. 로고와 제목은 위쪽 4분의 1 안에 두세요.</p></div>
   <section id="history" hidden>
     <b>지금까지 당첨자</b>
     <ol id="historyList"></ol>
@@ -425,11 +434,12 @@ function select(name, value) {
 const chosen = (name) => document.querySelector(`[name=${name}]:checked`).value;
 function refresh() {
   const { names, over } = parseNames($("names").value);
-  const people = new Set(names).size, max = Math.max(1, people - 1), count = Number(chosen("count"));
+  const people = new Set(names).size, max = Math.max(1, people - 1), count = Number($("count").value);
   const named = $("useGroup").checked, group = named ? $("group").value : "";
   $("group").hidden = $("groupHint").hidden = !named;
   const problem = over ? `구슬은 ${MAX_MARBLES}개까지 넣을 수 있습니다. 이름이나 개수를 줄여 주세요.`
     : people < 2 ? "서로 다른 이름을 2명 이상 적어 주세요."
+    : !Number.isInteger(count) || count < 1 || count > 20 ? "당첨 인원을 1부터 20까지의 숫자로 적어 주세요."
     : count > max ? `지금은 당첨 인원을 ${max}명까지 고를 수 있습니다.`
     : named && !groupLetters(group).length ? "맵으로 만들 모임 이름을 한글, 영어, 숫자로 적어 주세요." : "";
   $("status").textContent = problem || `참가자 ${people}명, 구슬 ${names.length}개`;
@@ -477,7 +487,30 @@ if (SONGS[store.get("music")]) $("music").value = store.get("music");
 if (store.get("backdrop")) $("backdrop").value = store.get("backdrop");
 if (!$("backdrop").value) $("backdrop").value = "cream";
 $("music").onchange = () => { if ($("music").value !== "mine") store.set("music", $("music").value); preview(); };
-$("backdrop").onchange = () => store.set("backdrop", $("backdrop").value);
+$("backdrop").onchange = () => { store.set("backdrop", $("backdrop").value); look(); };
+$("myPhoto").onchange = async () => {
+  const file = $("myPhoto").files[0];
+  if (!file) return;
+  $("myPhoto").value = "";
+  // 그림은 이 기기 안에서만 쓴다. 어디에도 올리지 않는다
+  const photo = Object.assign(new Image(), { src: URL.createObjectURL(file) });
+  try { await photo.decode(); } catch { $("photoHint").textContent = "이 그림 파일은 열 수 없습니다. JPG나 PNG 파일로 넣어 주세요."; return; }
+  EVENTS.mine = photo;
+  // 그림이 어두우면 당첨자 이름을 흰색으로 쓴다
+  const dot = Object.assign(document.createElement("canvas"), { width: 16, height: 9 }).getContext("2d");
+  dot.drawImage(photo, 0, 0, 16, 9);
+  const px = dot.getImageData(0, 3, 16, 6).data;
+  let sum = 0;
+  for (let i = 0; i < px.length; i += 4) sum += px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11;
+  photo.dark = sum / (px.length / 4) < 130;
+  $("backdrop").querySelector("[value=mine]")?.remove();
+  $("backdrop").append(new Option("내 그림: " + file.name, "mine", false, true));
+  const { naturalWidth: w, naturalHeight: h } = photo, notes = [];
+  if (w < 1920 || h < 1080) notes.push("1920×1080보다 작아서 큰 화면에서는 흐릴 수 있습니다.");
+  if (Math.abs(w / h / (16 / 9) - 1) > 0.02) notes.push("16:9 비율이 아니어서 가장자리가 잘립니다.");
+  $("photoHint").textContent = `${w}×${h} 그림을 넣었습니다. ${notes.join(" ") || "크기가 알맞습니다."} 새로고침하면 다시 넣어야 합니다.`;
+  look();
+};
 $("myMusic").onchange = () => {
   const file = $("myMusic").files[0];
   if (!file) return;
@@ -498,8 +531,9 @@ $("setup").addEventListener("input", (e) => {
   store.set("prize", $("prize").value);
   store.set("group", $("group").value);
   store.set("useGroup", $("useGroup").checked ? "1" : "");
-  for (const name of ["map", "shape", "mode", "count"]) store.set(name, chosen(name));
-  if (![$("prize"), $("music"), $("myMusic"), $("backdrop")].includes(e.target)) refresh();
+  store.set("count", $("count").value);
+  for (const name of ["map", "shape", "mode"]) store.set(name, chosen(name));
+  if (![$("prize"), $("music"), $("myMusic"), $("backdrop"), $("myPhoto")].includes(e.target)) refresh();
   // 맵이나 맵 모양을 고르면 옆 화면이 맵을 위에서 아래까지 한 번 보여 준다
   tour = ["map", "shape"].includes(e.target.name) || e.target.id === "useGroup" ? clock : 0;
 });
@@ -558,7 +592,7 @@ $("again").onclick = () => {
   const won = new Set(race.winners), left = new Map();
   for (const n of parseNames($("names").value).names) if (!won.has(n)) left.set(n, (left.get(n) || 0) + 1);
   $("names").value = [...left].map(([n, c]) => (c > 1 ? `${n}*${c}` : n)).join("\n");
-  if (Number(chosen("count")) >= left.size) select("count", Math.max(1, left.size - 1));
+  if (Number($("count").value) >= left.size) $("count").value = Math.max(1, left.size - 1);
   store.set("names", $("names").value);
   $("result").close();
 };
@@ -992,13 +1026,17 @@ function drawMap(h, left = 0) {
 }
 
 const SCENES = { night: ["#2b2d5b", "#57508a"], cream: ["#fdf6e6", "#fbefd6"] };
-// 2027 NJ GROUP 신년회용 그림. 이미 옅어서 크림색을 덮지 않는다
+// 2027 NJ GROUP 신년회용 그림과 내 그림(mine). 크림색을 덮지 않고 그대로 보여 준다
 const EVENTS = Object.fromEntries(["nj", "nj-title"].map((key) => [key, Object.assign(new Image(), { src: key + ".webp" })]));
+function look() {
+  const key = $("backdrop").value, photo = THEMES[key]?.photo || EVENTS[key];
+  $("look").style.backgroundImage = photo ? `url("${photo.src}")` : `linear-gradient(${SCENES[key]})`;
+}
 function drawAward(w, h) {
   const key = $("backdrop").value, photo = THEMES[key]?.photo || EVENTS[key];
   if (photo?.naturalWidth) {
-    const tall = w * photo.naturalHeight / photo.naturalWidth;
-    ctx.drawImage(photo, 0, -(tall - h) * 0.4, w, tall);
+    const k = Math.max(w / photo.naturalWidth, h / photo.naturalHeight), wide = photo.naturalWidth * k, tall = photo.naturalHeight * k;
+    ctx.drawImage(photo, (w - wide) / 2, -(tall - h) * 0.4, wide, tall);
     if (!EVENTS[key]) {
       // 글자와 트로피가 읽히도록 크림색을 가운데로 갈수록 진하게 덮는다
       const veil = ctx.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, w * 0.6);
@@ -1120,16 +1158,17 @@ function finish() {
   $("ribbonText").setAttribute("font-size", Math.min(150, 1150 / title.length));
   $("roll").hidden = true; $("winners").hidden = false;
   $("showRoll").textContent = "우승자 명단"; $("showRoll").setAttribute("aria-expanded", false);
-  $("result").classList.toggle("dark", $("backdrop").value === "night");
-  $("result").classList.toggle("titled", $("backdrop").value === "nj-title");
+  $("result").classList.toggle("dark", $("backdrop").value === "night" || !!EVENTS[$("backdrop").value]?.dark);
+  $("result").classList.toggle("titled", ["nj-title", "mine"].includes($("backdrop").value));
   $("winners").replaceChildren(...race.winners.map((name, i) => {
     const div = document.createElement("div");
     div.innerHTML = medal(race.mode === "first" ? i + 1 : "★");
     div.append(name);
-    div.style.animationDelay = `${0.45 + Math.min(i * 0.18, 2)}s`;
+    div.style.animationDelay = `${0.45 + i * 0.18}s`;
     return div;
   }));
   $("winners").classList.toggle("many", race.winners.length > 1);
+  $("result").classList.toggle("crowd", race.winners.length > 5);
   $("winners").classList.toggle("long", race.winners[0].length > 7);
   $("again").hidden = new Set(race.marbles.map((m) => m.name)).size - race.winners.length < 2;
   $("live").hidden = $("tools").hidden = true;
@@ -1203,8 +1242,13 @@ $("maps").append(...Object.entries(MAPS).map(([key, { name }]) => {
   return label;
 }));
 $("shapes").append(...Object.entries(SHAPES).map(([key, { name }]) => option("shape", key, name)));
-$("counts").append(...[1, 2, 3, 4, 5].map((n) => option("count", n, `${n}명`)));
-for (const [name, first] of [["map", "spring"], ["shape", "straight"], ["mode", "first"], ["count", 1]]) { select(name, first); select(name, store.get(name)); }
+look();
+$("count").value = store.get("count") || 1;
+for (const [id, step] of [["fewer", -1], ["more", 1]]) $(id).onclick = () => {
+  $("count").value = clamp((parseInt($("count").value) || 1) + step, 1, 20);
+  $("count").dispatchEvent(new Event("input", { bubbles: true }));
+};
+for (const [name, first] of [["map", "spring"], ["shape", "straight"], ["mode", "first"]]) { select(name, first); select(name, store.get(name)); }
 $("useGroup").checked = !!store.get("useGroup");
 
 fitStage();
