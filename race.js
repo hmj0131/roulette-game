@@ -340,8 +340,6 @@ function buildCourse(map, group, shape) {
   // 모이는 곳에서 바로 떨어지지 않게 튕김 공 둘과, 깔때기 아래에서 구슬을 다시 위로 쳐 올리는 핀볼 막대 한 쌍을 둔다
   for (const x of [285, 715]) flower(c, x, y + 60, 34, 420, c.winter ? "orb" : "big");
   c.flippers = [1, -1].map((side) => ({ x: c.w / 2 - side * 175, y: y + drop + 125, side, long: 150 }));
-  // 막대 바깥으로 떨어진 구슬도 비탈을 타고 막대로 굴러 온다
-  for (const f of c.flippers) addLine(c, f.side > 0 ? 0 : c.w, f.y - 120, f.x, f.y - 18);
   if (c.winter) flake(c, c.w / 2, y + 110, 95, 2);
   else c.rotors.push({ x: c.w / 2, y: y + 110, half: 95, w: 2, fan: true });
   // 결승선은 깔때기 한참 아래에 있다. 빠져나온 구슬이 벌이는 마지막 낙하를 느리게 보여 준다
@@ -377,7 +375,7 @@ function createRace(names, mode, winnerCount, map = "spring", group = "", shape 
   const marbles = names.map((name, i) => {
     const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols);
     return {
-      name, r, hue: hueOf(name), done: false, best: 0, bestAt: 0, nudges: 0, pops: 0, pop: null, flicks: 0, ghostUntil: 0, letterAt: -9, vx: 0, vy: 0,
+      name, r, hue: hueOf(name), done: false, best: 0, bestAt: 0, nudges: 0, pops: 0, pop: null, ghostUntil: 0, letterAt: -9, vx: 0, vy: 0,
       x: course.w / 2 + ((i % cols) - (inRow - 1) / 2) * gap + (row % 2 ? 1 : -1) + Math.random() - 0.5,
       y: GATE - r - 6 - row * gap,
     };
@@ -455,23 +453,15 @@ function roofLines(roof, time) {
 
 // 핀볼 막대: 구슬이 닿으면 끝을 재빨리 치켜들었다가 내린다. 두 막대 사이로 빠진 구슬만 결승선으로 간다
 const FLIPPER = { thick: 18, thin: 11 }; // 축 쪽과 끝 쪽의 굵기(반지름)
-// 막대를 지나는 다음 한 명으로 당첨이 정해질 때, 막대가 길어져 틈을 막고 이 시간(초) 동안 모든 구슬을 쳐 올린다
-const FINAL = 6;
-const flipperLong = (race, f) => f.long + 38 * Math.max(0, Math.min(1, (race.time - race.finalAt) / 0.08, (FINAL - race.time + race.finalAt) / 0.2) || 0);
+const flipperLift = (race, f) => { const t = race.time - (race.flips.get(f) ?? -9); return t < 0.07 ? t / 0.07 : t < 0.16 ? 1 : Math.max(0, 1 - (t - 0.16) / 0.16); };
 function flipperTip(race, f) {
-  const t = race.time - (race.flips.get(f) ?? -9), lift = t < 0.07 ? t / 0.07 : t < 0.16 ? 1 : Math.max(0, 1 - (t - 0.16) / 0.16), a = 0.5 - lift;
-  const long = flipperLong(race, f);
-  return [f.x + f.side * Math.cos(a) * long, f.y + Math.sin(a) * long];
+  const a = 0.5 - flipperLift(race, f);
+  return [f.x + f.side * Math.cos(a) * f.long, f.y + Math.sin(a) * f.long];
 }
 
 function stepRace(race) {
   const { course } = race;
   race.time += STEP;
-  if (race.finalAt === undefined && gateCloses(race)) {
-    race.finalAt = race.time;
-    race.held = new Set(race.marbles.filter((m) => !m.done && m.y < course.flippers[0].y + 80));
-  }
-  const closed = race.time - race.finalAt < FINAL;
   race.spin += STEP; // 바람개비가 돈 시간. 출발 전 화면에서도 흐른다
   const rotors = course.rotors.map((ro) => ({ ro, arms: rotorArms(ro, race.spin) }));
   const roofs = course.roofs.map((ro) => ({ ro, lines: roofLines(ro, race.spin), vx: ro.amp * ro.w * Math.cos(ro.w * race.spin) }));
@@ -512,25 +502,16 @@ function stepRace(race) {
     for (const { ro, lines, vx } of roofs)
       if (Math.abs(m.y - ro.y) < 80) for (const l of lines) emit(race, "wall", m, hitSegment(m, ...l, null, vx, 130));
     if (m.pop && m.y < m.letterTop - m.r) { m.vx = m.pop * 280; m.pop = null; }
-    if (m.y > course.flippers[0].y - 150) { // 몰린 구슬이 서로 밀어 비탈을, 마지막 승부 때는 막대까지 뚫지 못하게 한다
-      const [f, tx, ty] = flippers[m.x < course.w / 2 ? 0 : 1], out = (f.x - m.x) * f.side;
-      const floor = out > 0 ? f.y - 18 - out * 102 / 325 : f.y + (ty - f.y) * Math.min(1, out / ((f.x - tx) * f.side));
-      if (m.y > floor - m.r && (closed ? race.held.has(m) : out > 0 && m.y < floor + 14)) { m.y = floor - m.r; m.vy = Math.min(m.vy, 0); }
-    }
     for (const [f, tx, ty] of flippers) if (Math.abs(m.y - f.y) < 150) {
-      const lx = tx - f.x, ly = ty - f.y, t = Math.max(0, Math.min(1, ((m.x - f.x) * lx + (m.y - f.y) * ly) / (lx * lx + ly * ly)));
+      const lx = tx - f.x, ly = ty - f.y, t = Math.max(0, Math.min(1, ((m.x - f.x) * lx + (m.y - f.y) * ly) / (f.long * f.long)));
       const px = f.x + lx * t, py = f.y + ly * t;
       if (!hit(m, px, py, m.r + FLIPPER.thick + (FLIPPER.thin - FLIPPER.thick) * t, 0.3, 0, 0) || m.y > py) continue;
-      const since = race.time - (race.flips.get(f) ?? -9);
-      if (since > 0.4) race.flips.set(f, race.time);
-      if (since > 0.4 || since < 0.1) {
-        m.flicks++;
-        // 깔때기 입구를 지나 다시 위로 솟게 겨눈다. 세 번 맞은 구슬은 낮게 튀어 두 막대 사이로 빠진다
-        // 마지막 승부 동안은 횟수와 상관없이 계속 높이 쳐 올린다
-        const high = m.flicks <= 3 || closed;
-        m.vy = high ? -640 - Math.random() * 160 : -260; m.vx = (course.w / 2 - m.x) * (high ? 3.3 : 1.7) + (Math.random() - 0.5) * 100;
-        emit(race, "drum", m, 500);
-      }
+      // 닿을 때마다 기다리지 않고 바로 쳐 올린다. 내려오던 막대는 그 자리에서 다시 올라간다
+      if (race.time - (race.flips.get(f) ?? -9) > 0.16) race.flips.set(f, race.time - 0.07 * flipperLift(race, f));
+      // 가운데 위로 솟게 겨누되 방향을 넉넉히 흩는다. 덜 흩으면 같은 자리만 끝없이 튄다
+      m.vy = -640 - Math.random() * 160; m.vx = (course.w / 2 - m.x) * 2.6 + (Math.random() - 0.5) * 400;
+      m.bestAt = race.time; // 막대에서 튀는 구슬은 막힌 것이 아니므로 아래의 막힘 풀기가 끼어들지 않게 한다
+      emit(race, "drum", m, 500);
     }
     // 1.5초 넘게 못 내려가면 살짝 튕겨서 막힘을 푼다
     if (m.y > m.best + 5) { m.best = m.y; m.bestAt = race.time; m.nudges = m.pops = 0; }
@@ -588,15 +569,6 @@ function stepRace(race) {
     race.finished.push(m);
     race.winners = decide(race);
   }
-}
-
-// 막대를 이미 지난 구슬까지 치면 다음 한 명으로 당첨이 결정되는가 (마지막 승부 시작)
-function gateCloses(race) {
-  const { funnel, flippers: [{ y }] } = race.course, above = race.marbles.filter((m) => !m.done && m.y < y + 80);
-  if (!above.some((m) => m.y > funnel)) return false;
-  return race.mode === "first"
-    ? distinct(race.marbles.filter((m) => m.done || m.y >= y + 80)).length >= race.winnerCount - 1
-    : distinct(above).length <= race.winnerCount + 1;
 }
 
 // 다음 한 명으로 당첨이 결정되는 순간인가 (슬로모션용)

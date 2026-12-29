@@ -397,7 +397,7 @@ const canvas = $("view"), ctx = canvas.getContext("2d");
 const SAMPLE = Array.from({ length: 300 }, (_, i) => i + 1).join("\n");
 let race, courseKey = "", tour = 0, mixing = 9, phase = "setup", countdown = 0, last = 0, backlog = 0, clock = 0, shownAt = 0, wonAt = 0;
 let cam = { y: GATE, h: 940 }, confetti = [];
-let lastRank = 0, leader = null, lastToast = 0, climax = false, climaxAt = 0;
+let lastRank = 0, leader = null, lastToast = 0, climax = false;
 
 // 저장소가 막힌 브라우저(사생활 보호 모드 등)에서도 게임은 돌아가야 한다
 const store = {
@@ -1186,8 +1186,9 @@ function slow() {
   if (phase === "won") return leader.y > finish - 200 ? 0.4 : 1;
   if (!climax) return 1;
   const front = Math.max(...race.marbles.filter((m) => !m.done).map((m) => m.y));
-  // 핀볼 막대에서 오래 튕기면 지루하지 않게 차츰 제 속도로 돌아온다
-  return lerp(clamp(0.5 + (clock - climaxAt - 5) * 0.15, 0.5, 1), 0.1, clamp((front - gate) / (finish - 40 - gate), 0, 1));
+  // 핀볼 막대에서 튀는 동안은 빠르기가 같아야 막대도 늘 일정하게 친다. 막대 아래로 빠진 뒤에만 결승선까지 차츰 느려진다
+  const under = gate + 110;
+  return lerp(0.6, 0.1, clamp((front - under) / (finish - 40 - under), 0, 1));
 }
 
 function frame(now) {
@@ -1207,7 +1208,6 @@ function frame(now) {
     const near = climax || isClimax(race);
     if (near && !climax) toast(race.winnerCount > 1 ? "마지막 한 자리!" : "과연 누구?");
     if (near !== climax) musicTo(near ? 0.22 : 0.55, 0.4);
-    if (near && !climax) climaxAt = clock;
     climax = near;
     backlog += dt * slow();
     while (backlog >= STEP && !race.winners) { stepRace(race); backlog -= STEP; }
