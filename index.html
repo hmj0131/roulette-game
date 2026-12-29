@@ -111,6 +111,8 @@
   dialog .go, dialog .names { min-width: 330px; padding: calc(16px + .095em) 34px calc(16px - .095em); border-radius: 999px; cursor: pointer; font: 400 32px/1.2 var(--display); }
   dialog .go { background: #554f72; box-shadow: 0 7px 0 #3c3756; } dialog .go:hover { background: #645d86; } dialog .go:active { box-shadow: 0 1px 0 #3c3756; }
   dialog.dark #winners { color: #fff; }
+  dialog.titled { padding-top: 240px; }
+  dialog.titled #award { width: 452px; height: 300px; }
   dialog .names { border: 4px solid #b9ada3; background: #fff9ec; color: #4d4a6e; box-shadow: 0 7px 0 #b9ada3; } dialog .names:hover { background: #fff; }
   .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 24px; padding-bottom: 16px; align-items: center; }
 
@@ -129,7 +131,7 @@
   body.small #toast { font-size: 64px; }
   body.small #tools { flex-direction: column; } body.small #tools button { font-size: 32px; padding: calc(12px - .06em) 28px calc(12px + .06em); }
   body.small dialog .go, body.small dialog .names { font-size: 46px; padding: calc(20px + .095em) 40px calc(20px - .095em); } body.small #roll { font-size: 38px; }
-  body.small #award { height: 390px; } body.small #winners { max-height: 230px; font-size: 150px; } body.small #winners.long { font-size: 96px; } body.small #winners.many { font-size: 72px; }
+  body.small #award { height: 390px; } body.small dialog.titled #award { height: 270px; } body.small #winners { max-height: 230px; font-size: 150px; } body.small #winners.long { font-size: 96px; } body.small #winners.many { font-size: 72px; }
   @media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01s !important; animation-delay: 0s !important; transition: none !important; } #toast.on { animation-duration: 2.2s !important; } }
 </style>
 </head>
@@ -221,7 +223,7 @@
     <label class="file" style="width:130px">내 음악 넣기<input type="file" id="myMusic" accept="audio/*"></label>
   </div>
   <div class="field"><label for="backdrop">당첨 화면 배경</label>
-    <select id="backdrop"><option value="cream">크림색</option><option value="spring">봄</option><option value="summer">여름</option><option value="autumn">가을</option><option value="winter">겨울</option><option value="night">밤하늘</option></select>
+    <select id="backdrop"><option value="cream">크림색</option><option value="spring">봄</option><option value="summer">여름</option><option value="autumn">가을</option><option value="winter">겨울</option><option value="night">밤하늘</option><option value="nj">NJ 신년회</option><option value="nj-title">NJ 신년회 (제목)</option></select>
   </div>
   <section id="history" hidden>
     <b>지금까지 당첨자</b>
@@ -951,15 +953,19 @@ function drawMap(h, left = 0) {
 }
 
 const SCENES = { night: ["#2b2d5b", "#57508a"], cream: ["#fdf6e6", "#fbefd6"] };
+// 2027 NJ GROUP 신년회용 그림. 이미 옅어서 크림색을 덮지 않는다
+const EVENTS = Object.fromEntries(["nj", "nj-title"].map((key) => [key, Object.assign(new Image(), { src: key + ".webp" })]));
 function drawAward(w, h) {
-  const key = $("backdrop").value, photo = THEMES[key]?.photo;
+  const key = $("backdrop").value, photo = THEMES[key]?.photo || EVENTS[key];
   if (photo?.naturalWidth) {
     const tall = w * photo.naturalHeight / photo.naturalWidth;
     ctx.drawImage(photo, 0, -(tall - h) * 0.4, w, tall);
-    // 글자와 트로피가 읽히도록 크림색을 가운데로 갈수록 진하게 덮는다
-    const veil = ctx.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, w * 0.6);
-    veil.addColorStop(0, "rgb(253 246 230 / .88)"); veil.addColorStop(1, "rgb(253 246 230 / .25)");
-    ctx.fillStyle = veil; ctx.fillRect(0, 0, w, h);
+    if (!EVENTS[key]) {
+      // 글자와 트로피가 읽히도록 크림색을 가운데로 갈수록 진하게 덮는다
+      const veil = ctx.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, w * 0.6);
+      veil.addColorStop(0, "rgb(253 246 230 / .88)"); veil.addColorStop(1, "rgb(253 246 230 / .25)");
+      ctx.fillStyle = veil; ctx.fillRect(0, 0, w, h);
+    }
   } else {
     const [from, to] = SCENES[key] || SCENES.cream, g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, from); g.addColorStop(1, to);
@@ -1076,6 +1082,7 @@ function finish() {
   $("roll").hidden = true; $("winners").hidden = false;
   $("showRoll").textContent = "우승자 명단"; $("showRoll").setAttribute("aria-expanded", false);
   $("result").classList.toggle("dark", $("backdrop").value === "night");
+  $("result").classList.toggle("titled", $("backdrop").value === "nj-title");
   $("winners").replaceChildren(...race.winners.map((name, i) => {
     const div = document.createElement("div");
     div.innerHTML = medal(race.mode === "first" ? i + 1 : "★");
