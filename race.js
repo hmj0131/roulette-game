@@ -152,15 +152,33 @@ const GLYPHS = {
   6: ".72,0 .1,.55|@.5,.68,.45,.32,0,360", 7: "0,0 1,0 .35,1", 8: "@.5,.24,.37,.24,0,360|@.5,.74,.46,.26,0,360", 9: "@.5,.32,.45,.32,0,360|.92,.42 .35,1",
   ㄱ: "0,0 1,0 .88,1", ㄴ: "0,0 0,1 1,1", ㄷ: "1,0 0,0 0,1 1,1", ㄹ: "0,0 1,0 1,.5 0,.5 0,1 1,1", ㅁ: "0,0 1,0 1,1 0,1 0,0", ㅂ: "0,0 0,1 1,1 1,0|0,.5 1,.5", ㅅ: ".5,0 .45,.36 0,1|.46,.36 1,1", ㅇ: "@.5,.5,.5,.5,0,360",
   ㅈ: "0,0 1,0|.5,0 .46,.42 0,1|.47,.42 1,1", ㅊ: ".5,-.06 .5,.2|0,.2 1,.2|.5,.2 .46,.52 0,1|.47,.52 1,1", ㅋ: "0,0 1,0 .88,1|0,.48 .92,.48", ㅌ: "1,0 0,0 0,1 1,1|0,.5 .9,.5", ㅍ: "0,0 1,0|.28,0 .28,1|.72,0 .72,1|0,1 1,1", ㅎ: ".5,-.06 .5,.2|0,.2 1,.2|@.5,.7,.38,.3,0,360",
+  ㅏ: "0,0 0,1|0,.45 1,.45", ㅑ: "0,0 0,1|0,.3 1,.3|0,.62 1,.62", ㅓ: "1,0 1,1|0,.45 1,.45", ㅕ: "1,0 1,1|0,.3 1,.3|0,.62 1,.62", ㅣ: ".5,0 .5,1",
+  ㅐ: "0,0 0,1|1,0 1,1|0,.45 1,.45", ㅒ: "0,0 0,1|1,0 1,1|0,.3 1,.3|0,.62 1,.62", ㅔ: ".52,0 .52,1|1,0 1,1|0,.45 .52,.45", ㅖ: ".52,0 .52,1|1,0 1,1|0,.3 .52,.3|0,.62 .52,.62",
+  ㅗ: "0,.9 1,.9|.5,.1 .5,.9", ㅛ: "0,.9 1,.9|.3,.1 .3,.9|.7,.1 .7,.9", ㅜ: "0,0 1,0|.5,0 .5,1", ㅠ: "0,0 1,0|.3,0 .3,1|.7,0 .7,1", ㅡ: "0,.5 1,.5",
+  ㅘ: "0,.92 .64,.92|.32,.64 .32,.92|.82,0 .82,1|.82,.45 1,.45", ㅙ: "0,.92 .58,.92|.29,.64 .29,.92|.75,0 .75,1|1,0 1,1|.75,.45 1,.45", ㅚ: "0,.92 .76,.92|.38,.64 .38,.92|.96,0 .96,1",
+  ㅝ: "0,.62 .76,.62|.34,.62 .34,1|.96,0 .96,1|.64,.82 .96,.82", ㅞ: "0,.62 .59,.62|.26,.62 .26,1|.77,0 .77,1|1,0 1,1|.5,.82 .77,.82", ㅟ: "0,.62 .76,.62|.38,.62 .38,1|.96,0 .96,1", ㅢ: "0,.84 .76,.84|.96,0 .96,1",
 };
-const CHO = "ㄱㄱㄴㄷㄷㄹㅁㅂㅂㅅㅅㅇㅈㅈㅊㅋㅌㅍㅎ"; // 한글 첫소리 19개. 된소리는 예사소리 모양을 쓴다
+// 한글 첫소리, 가운뎃소리, 받침을 유니코드 순서로 적었다. 두 글자가 겹친 자음은 반쪽 둘을 나란히 그린다
+const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ", JUNG = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ", JONG = " ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ";
+const PAIRS = { ㄲ: "ㄱㄱ", ㄸ: "ㄷㄷ", ㅃ: "ㅂㅂ", ㅆ: "ㅅㅅ", ㅉ: "ㅈㅈ", ㄳ: "ㄱㅅ", ㄵ: "ㄴㅈ", ㄶ: "ㄴㅎ", ㄺ: "ㄹㄱ", ㄻ: "ㄹㅁ", ㄼ: "ㄹㅂ", ㄽ: "ㄹㅅ", ㄾ: "ㄹㅌ", ㄿ: "ㄹㅍ", ㅀ: "ㄹㅎ", ㅄ: "ㅂㅅ" };
+const VOWEL_WIDE = { ㅏ: 0.2, ㅑ: 0.2, ㅓ: 0.22, ㅕ: 0.22, ㅣ: 0.08, ㅐ: 0.24, ㅒ: 0.24, ㅔ: 0.4, ㅖ: 0.4 }; // 첫소리 오른쪽에 서는 모음의 너비
+const isSyllable = (ch) => ch >= "가" && ch <= "힣";
 
-// 모임 이름을 장애물로 만들 글자로 바꾼다: 한글은 첫소리, 영어는 대문자, 숫자는 그대로
+// 모임 이름을 장애물로 만들 글자로 바꾼다: 한글은 자음과 모음을 모은 글자 그대로, 영어는 대문자, 숫자는 그대로
 function groupLetters(text) {
-  return [...text.toUpperCase()].map((ch) => {
-    const code = ch.charCodeAt(0) - 0xac00;
-    return code >= 0 && code < 11172 ? CHO[Math.floor(code / 588)] : ch;
-  }).filter((ch) => Object.hasOwn(GLYPHS, ch));
+  return [...text.normalize("NFC").toUpperCase()].filter((ch) => isSyllable(ch) || Object.hasOwn(GLYPHS, ch) || Object.hasOwn(PAIRS, ch));
+}
+// 글자를 이루는 낱자와 놓을 자리 [낱자, x, y, 너비, 높이]. 0~1 상자 기준이다
+function letterParts(ch) {
+  const put = (jamo, x, y, w, h) => (PAIRS[jamo] ? [[PAIRS[jamo][0], x, y, w * 0.41, h], [PAIRS[jamo][1], x + w * 0.59, y, w * 0.41, h]] : [[jamo, x, y, w, h]]);
+  if (!isSyllable(ch)) return put(ch, 0, 0, 1, 1);
+  const code = ch.charCodeAt(0) - 0xac00, cho = CHO[Math.floor(code / 588)], jung = JUNG[Math.floor(code / 28) % 21], jong = JONG[code % 28];
+  const tall = jong === " " ? 1 : 0.6, wide = VOWEL_WIDE[jung], parts = [];
+  if (wide) parts.push(...put(cho, 0, 0.06 * tall, 0.85 - wide, 0.8 * tall), [jung, 1 - wide, 0, wide, tall]);
+  else if ("ㅗㅛㅜㅠㅡ".includes(jung)) parts.push(...put(cho, 0.14, 0, 0.72, 0.42 * tall), [jung, 0, 0.6 * tall, 1, 0.4 * tall]);
+  else parts.push(...put(cho, 0, 0, Number(GLYPHS[jung].match(/ (\S+?),/)[1]), 0.42 * tall), [jung, 0, 0, 1, tall]); // ㅘ, ㅝ 등: 가로획 너비만큼 첫소리를 얹는다
+  if (jong !== " ") parts.push(...put(jong, 0.08, 0.75, 0.84, 0.25));
+  return parts;
 }
 
 // 충돌 계산은 늘 위쪽 끝점이 먼저 온다고 여긴다
@@ -187,14 +205,18 @@ function thickStroke(c, pts, half, tone, kick, mid) {
   }
 }
 function drawLetter(c, letter, left, top, wide, tall, half) {
-  for (const stroke of GLYPHS[letter].split("|")) {
+  const parts = letterParts(letter), mid = top + tall / 2;
+  // 낱자가 여럿이면 획을 가늘게 하고, 바깥 크기는 다른 글자와 같게 맞춘다
+  const thin = parts.length > 1 || "ㅐㅒㅔㅖㅘㅙㅚㅝㅞㅟㅢ".includes(letter) ? (parts.length > 2 ? 12 : 15) : half, grow = half - thin;
+  left -= grow; top -= grow; wide += grow * 2; tall += grow * 2;
+  for (const [jamo, px, py, pw, ph] of parts) for (const stroke of GLYPHS[jamo].split("|")) {
     const pts = stroke.split(" ").flatMap((token) => {
       const v = token.replace("@", "").split(",").map(Number);
       if (token[0] !== "@") return [v];
       const [cx, cy, rx, ry, from, to] = v, n = Math.ceil(Math.abs(to - from) / 15);
       return Array.from({ length: n + 1 }, (_, i) => { const a = ((from + ((to - from) * i) / n) * Math.PI) / 180; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
     });
-    thickStroke(c, pts.map(([x, y]) => [left + x * wide, top + y * tall]), half, "letter", 420, top + tall / 2);
+    thickStroke(c, pts.map(([x, y]) => [left + (px + x * pw) * wide, top + (py + y * ph) * tall]), thin, "letter", 420, mid);
   }
 }
 
