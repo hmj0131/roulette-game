@@ -116,6 +116,7 @@
   @keyframes stamp { from { transform: scale(2.6); opacity: 0; } }
   dialog .go, dialog .names { min-width: 330px; padding: calc(16px + .095em) 34px calc(16px - .095em); border-radius: 999px; cursor: pointer; font: 400 32px/1.2 var(--display); }
   dialog .go { background: #554f72; box-shadow: 0 7px 0 #3c3756; } dialog .go:hover { background: #645d86; } dialog .go:active { box-shadow: 0 1px 0 #3c3756; }
+  #prize::placeholder { color: #a9a9b4; opacity: 1; } #prize:focus::placeholder { opacity: 0; }
   dialog.dark #winners { color: #fff; }
   dialog.titled { padding-top: 240px; }
   dialog.titled #award { width: 452px; height: 300px; }
@@ -163,11 +164,11 @@
       <defs>
         <g id="star"><path d="M0-1L.29-.4.95-.31.48.15.59.81 0 .5-.59.81-.48.15-.95-.31-.29-.4Z" stroke="#a8500f" stroke-width=".1" stroke-linejoin="round"/><path d="M0 0L-0.29 -0.4 0 -1ZM0 0L0.29 -0.4 0.95 -0.31ZM0 0L0.48 0.15 0.59 0.81ZM0 0L0 0.5 -0.59 0.81ZM0 0L-0.48 0.15 -0.95 -0.31Z" fill="#fff" opacity=".42"/><path d="M0 0L0 -1 0.29 -0.4ZM0 0L0.95 -0.31 0.48 0.15ZM0 0L0.59 0.81 0 0.5ZM0 0L-0.59 0.81 -0.48 0.15ZM0 0L-0.95 -0.31 -0.29 -0.4Z" fill="#a03c00" opacity=".26"/></g>
         <path id="spark" d="M0-1Q.12-.12 1 0 .12.12 0 1-.12.12-1 0-.12-.12 0-1Z" fill="url(#shine)" stroke="#e8921c" stroke-width=".07"/>
-        <path id="arc" d="M500 790Q1000 718 1500 790"/>
+        <path id="arc" d="M500 774Q1000 690 1500 774"/>
         <path id="rays" d="M1000 48V182M802 82L850 202M1196 82L1151 197M740 172L778 230M1260 176L1222 230M1091 116L1077 181M644 210L744 311M1355 210L1256 311M631 319L708 369M1347 336L1256 394M598 405L680 437M1399 407L1301 444M524 485L676 506M1475 485L1320 507M599 567H662M1340 572L1421 575"/>
         <path id="handles" d="M868 273H822Q795 273 798 305 805 405 925 436M1132 273H1178Q1205 273 1202 305 1195 405 1075 436"/>
         <path id="streamers" d="M498 225Q510 288 570 281M1478 200Q1488 235 1450 245 1420 255 1430 285 1430 300 1415 312M1553 514Q1556 545 1522 555 1488 565 1493 601M397 447Q425 453 442 473M723 599Q735 560 778 551"/>
-        <text id="ribbon" text-anchor="middle" dominant-baseline="middle" stroke-linejoin="round" font-family="Black Han Sans, Malgun Gothic, sans-serif"><textPath href="#arc" startOffset="50%"></textPath></text>
+        <text id="ribbon" text-anchor="middle" stroke-linejoin="round" font-family="Black Han Sans, Malgun Gothic, sans-serif"><textPath href="#arc" startOffset="50%"></textPath></text>
         <linearGradient id="gold"><stop stop-color="#b9660f"/><stop offset=".14" stop-color="#f6ab24"/><stop offset=".3" stop-color="#fff3bd"/><stop offset=".46" stop-color="#fec640"/><stop offset=".76" stop-color="#e58f1a"/><stop offset=".93" stop-color="#a9570b"/><stop offset="1" stop-color="#d98a22"/></linearGradient>
         <linearGradient id="bronze"><stop stop-color="#7c2f0c"/><stop offset=".3" stop-color="#f59a55"/><stop offset=".55" stop-color="#d45f20"/><stop offset="1" stop-color="#74290a"/></linearGradient>
         <linearGradient id="under" x2="0" y2="1"><stop offset=".45" stop-color="#8a3f00" stop-opacity="0"/><stop offset="1" stop-color="#8a3f00" stop-opacity=".45"/></linearGradient>
@@ -175,7 +176,7 @@
         <linearGradient id="sheen"><stop stop-color="#7a1d17" stop-opacity=".45"/><stop offset=".12" stop-color="#7a1d17" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".2"/><stop offset=".88" stop-color="#7a1d17" stop-opacity="0"/><stop offset="1" stop-color="#7a1d17" stop-opacity=".45"/></linearGradient>
         <linearGradient id="tailL"><stop stop-color="#ee7d67"/><stop offset=".55" stop-color="#d65748"/><stop offset="1" stop-color="#8f2d26"/></linearGradient>
         <linearGradient id="tailR" x1="1" x2="0"><stop stop-color="#ee7d67"/><stop offset=".55" stop-color="#d65748"/><stop offset="1" stop-color="#8f2d26"/></linearGradient>
-        <linearGradient id="face" gradientUnits="userSpaceOnUse" x1="0" y1="690" x2="0" y2="835"><stop stop-color="#fff"/><stop offset=".45" stop-color="#fff6dc"/><stop offset="1" stop-color="#ffc857"/></linearGradient>
+        <linearGradient id="face" gradientUnits="userSpaceOnUse" x1="0" y1="620" x2="0" y2="740"><stop stop-color="#fff"/><stop offset=".45" stop-color="#fff6dc"/><stop offset="1" stop-color="#ffc857"/></linearGradient>
         <radialGradient id="shine"><stop stop-color="#fffbe0"/><stop offset=".6" stop-color="#ffc53d"/><stop offset="1" stop-color="#f09a1e"/></radialGradient>
         <radialGradient id="glow"><stop stop-color="#fff3b0" stop-opacity=".95"/><stop offset=".5" stop-color="#ffd860" stop-opacity=".45"/><stop offset="1" stop-color="#ffd860" stop-opacity="0"/></radialGradient>
       </defs>
@@ -197,8 +198,8 @@
         <path d="M517 885Q530 908 619 902V866ZM1483 885Q1470 908 1381 902V866Z" fill="#6b1b16"/>
         <path d="M489 660Q1000 575 1511 660L1482 888Q1000 806 518 888Z" transform="translate(0 14)" fill="#8f2d26"/><path d="M489 660Q1000 575 1511 660L1482 888Q1000 806 518 888Z" fill="url(#band)"/><path d="M489 660Q1000 575 1511 660L1482 888Q1000 806 518 888Z" fill="url(#sheen)"/>
         <path d="M497 672Q1000 588 1503 672" fill="none" stroke="#ffe0d2" stroke-width="6" opacity=".8"/><path d="M522 872Q1000 791 1478 872" fill="none" stroke="#ffb7a2" stroke-width="4" opacity=".55"/>
-        <g id="ribbonText"><g fill="#7a1f1a" stroke="#7a1f1a" stroke-width=".13em"><use href="#ribbon" y=".12em"/><use href="#ribbon" y=".09em"/><use href="#ribbon" y=".06em"/><use href="#ribbon" y=".03em"/></g>
-        <use href="#ribbon" fill="#b63c31" stroke="#b63c31" stroke-width=".13em"/><use href="#ribbon" y=".02em" fill="#d08a2a" stroke="#d08a2a" stroke-width=".025em"/><use href="#ribbon" fill="url(#face)"/></g>
+        <g id="ribbonText"><g fill="#7a1f1a" stroke="#7a1f1a" stroke-width=".13em"><use href="#ribbon" y=".47em"/><use href="#ribbon" y=".44em"/><use href="#ribbon" y=".41em"/><use href="#ribbon" y=".38em"/></g>
+        <use href="#ribbon" y=".35em" fill="#b63c31" stroke="#b63c31" stroke-width=".13em"/><use href="#ribbon" y=".37em" fill="#d08a2a" stroke="#d08a2a" stroke-width=".025em"/><use href="#ribbon" y=".35em" fill="url(#face)"/></g>
       </g>
       <g class="stars">
         <g class="twinkle" style="--i:0" fill="none"><use href="#streamers" y="5" stroke="#8f3a12" stroke-width="17"/><use href="#streamers" stroke="#f08a2e" stroke-width="16"/><use href="#streamers" x="-2" y="-3" stroke="#ffd9a0" stroke-width="5"/></g>
@@ -255,7 +256,7 @@
     <legend>당첨 인원</legend>
     <div class="modes five" id="counts"></div>
   </fieldset>
-  <div class="field"><label for="prize">상품이나 벌칙</label><input type="text" id="prize" maxlength="30" placeholder="1등 태블릿"></div>
+  <div class="field"><label for="prize">상품이나 벌칙</label><input type="text" id="prize" maxlength="30" placeholder="상품을 적어 넣으세요 (예: 1등 태블릿)"></div>
   <div class="row">
     <div class="field"><label for="music">배경음악</label><select id="music"></select></div>
     <label class="file" style="width:130px">내 음악 넣기<input type="file" id="myMusic" accept="audio/*"></label>
